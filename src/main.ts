@@ -5,6 +5,7 @@ import './style.css';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mixPalette, type Palette } from './render/palette';
+import { createAsteroidBelt } from './render/asteroid-belt';
 import { createEclipticRing } from './render/ecliptic-ring';
 import { createOrbits } from './render/orbits';
 import { createPaper } from './render/paper';
@@ -49,6 +50,8 @@ const orbits = createOrbits(shared, solar);
 scene.add(orbits.group);
 const ring = createEclipticRing(shared);
 scene.add(ring.group);
+const belt = createAsteroidBelt(shared);
+scene.add(belt.points);
 const sky = createSky(shared);
 scene.add(sky.group);
 
@@ -183,7 +186,7 @@ if (params.has('tune')) {
 }
 
 if (import.meta.env.DEV) {
-  (window as unknown as { __orrery: unknown }).__orrery = { clock, solar, orbits, ring, sky, camera, controls, computeSystem };
+  (window as unknown as { __orrery: unknown }).__orrery = { clock, solar, orbits, ring, sky, belt, camera, controls, computeSystem };
 }
 
 // ---- Frame loop ----------------------------------------------------------------------
@@ -208,6 +211,7 @@ renderer.setAnimationLoop((now) => {
   state = computeSystem(clock.ut);
   solar.update(state, camera);
   orbits.update(state);
+  belt.update(state.tt);
   if (import.meta.env.DEV && simFrames < 120) {
     simMs += performance.now() - t0;
     if (++simFrames === 120) console.info(`computeSystem + update: ${(simMs / 120).toFixed(2)} ms per frame (120-frame mean)`);

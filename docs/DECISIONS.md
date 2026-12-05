@@ -216,3 +216,17 @@ They were chosen so Earth sits at 10, Neptune at about 55, and Pluto at most abo
   (`{ id, name, dir }`, `dir` = normalized mean of the figure's vertices) are exposed
   for Plan 4's picking and card. A star's screen point is
   `camera.position + dir × SKY_RADIUS` projected with the camera.
+
+## Asteroid belt (Plan 3, Task 9)
+
+- **Precision by re-basing, not by splitting `uTt`.** The plan's `uTtHigh + uTtLow` split
+  still multiplies a float `n / 2π` by a float of ~1e6 days, which leaves ~1e-3 rad of
+  error at the range ends. Instead each point carries `aMeanBase`, its mean anomaly at
+  `baseTt`, computed on the CPU in double precision (mod 2π) and re-uploaded whenever
+  `|tt − baseTt| > 2048` days (about once a second at 10 yr/s; 3,000 values). The shader
+  adds `n × uDt` with `uDt = tt − baseTt`, so the float argument stays under ~12 rad
+  (error ~1e-6 rad). Checked at 3000 BC running at 10 yr/s.
+- Points draw at renderOrder 2 with the orbits (depth-tested, no depth write), 1.6 CSS px,
+  `uInk`, alpha 0.55 with a soft round edge.
+- Inclination is a half-normal (σ 6°) redrawn past 15°. `generateRocks` is exported and
+  tested (deterministic, in range, gaps thinned).
