@@ -5,6 +5,7 @@ import type { SystemState } from '../sim/system';
 import { sub, vec } from '../sim/vec';
 import { createEngravedBody, type EngravedBody } from './engraved-body';
 import { createEngravedSun, type EngravedSun } from './engraved-sun';
+import { createSaturnRings, type SaturnRings } from './saturn-rings';
 import { toThree, toThreeInto } from './frame';
 import { loadBodyTexture } from './textures';
 import type { SharedUniforms } from './uniforms';
@@ -26,6 +27,8 @@ export interface SolarSystem {
   group: THREE.Group;
   bodies: Map<string, BodyView>;
   sun: EngravedSun;
+  /** Saturn's rings, attached to Saturn's tilted group. */
+  rings: SaturnRings;
   /** Place every body for this state; the camera keeps the Sun's disc facing it. */
   update(state: SystemState, camera: THREE.Camera): void;
 }
@@ -62,6 +65,11 @@ export function createSolarSystem(shared: SharedUniforms): SolarSystem {
     bodies.set(info.id, { info, object: body.group, radius, visible: true, engraved: body });
   }
 
+  const saturn = bodies.get('saturn')!;
+  const rings = createSaturnRings(shared, saturn.radius);
+  saturn.object.add(rings.group);
+  const sunPos = new THREE.Vector3(0, 0, 0);
+
   const north = new THREE.Vector3();
   const node = new THREE.Vector3();
   const offset = new THREE.Vector3();
@@ -70,6 +78,7 @@ export function createSolarSystem(shared: SharedUniforms): SolarSystem {
     group,
     bodies,
     sun,
+    rings,
     update(state, camera) {
       for (const view of bodies.values()) {
         const s = state.bodies.get(view.info.id);
@@ -101,6 +110,7 @@ export function createSolarSystem(shared: SharedUniforms): SolarSystem {
           view.engraved.setSpin(THREE.MathUtils.degToRad(s.spin.spinDeg));
         }
       }
+      rings.update(saturn.object.position, sunPos);
       sun.face(camera);
     },
   };

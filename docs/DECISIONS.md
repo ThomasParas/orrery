@@ -91,10 +91,14 @@ They were chosen so Earth sits at 10, Neptune at about 55, and Pluto at most abo
   orientation. The plan skips tidal locking.
 - **Comet tails** are out of scope for v1. Comets are small engraved bodies at their
   drawn radius.
-- **The wash writes depth** (`polygonOffset` factor and units 2). All washes draw at
-  renderOrder 0 and all line passes at 1. Without this, a far body's lines showed
-  through a nearer body's wash (Galilean moons behind Jupiter). The engraved Sun's disc
-  also writes depth, so things behind it are hidden.
+- **Each body has an opaque depth-only prepass** (same vertex shader, no wash offset).
+  All washes draw at renderOrder 0 and all line passes at 1, so without it a far body's
+  lines showed through a nearer body's wash (Galilean moons behind Jupiter). The wash
+  doesn't write depth. Its polygon offset (−4, −4) pulls it in front of its own
+  prepass despite the 1–2 px misregistration, and the lines get (−1, −1). A first
+  attempt that let the misregistered wash write depth, with a +2 offset, depth-fought
+  the lines in whole sphere facets (Task 5 found it). The engraved Sun's disc also
+  writes depth, so things behind it are hidden.
 - `SolarSystem.update(state, camera)` takes the camera, not just its position, so it
   can turn the Sun's disc to face it. `main.ts` calls `solar.sun.face(camera)` again
   after the controls move.
@@ -105,3 +109,15 @@ They were chosen so Earth sits at 10, Neptune at about 55, and Pluto at most abo
   replaces it.
 - **Measured:** `computeSystem` + `solar.update` took 0.34 ms per frame (120-frame mean,
   dev build, pane browser). The budget was 4 ms.
+
+## Saturn's rings (Plan 3, Task 5)
+
+- Ring wash at renderOrder 0.5, ring lines at 1.5. The rings' lines draw after the
+  planet's lines, so the near arc crosses over the globe. The planet's depth prepass
+  hides the far arc. Neither ring pass writes depth.
+- Density comes from `saturn-ring.png`'s alpha (left = inner edge). A built-in profile
+  (C, B, Cassini 1.95–2.03 R, A with the Encke gap) is the fallback. Line width and
+  presence scale with density. Engraved edge circles mark 1.24, 1.95, 2.03 and 2.27 R.
+- The planet's shadow is a ray–sphere test toward the Sun. On parchment it adds a radial
+  cross family; on the night plate it removes the lines and dims the wash to 18 %.
+- No ring shadow on the globe in v1.

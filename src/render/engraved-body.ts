@@ -183,16 +183,27 @@ export function createEngravedBody(shared: SharedUniforms, opts: EngravedBodyOpt
       vertexShader: VERTEX,
       fragmentShader: WASH_FRAGMENT,
       transparent: true,
-      // The wash writes depth so bodies behind this one are hidden even where the line
-      // pass (drawn later, renderOrder 1) leaves gaps. The polygon offset keeps the
-      // misregistered wash just behind this body's own lines.
-      depthWrite: true,
+      depthWrite: false,
+      // The misregistered wash sits a pixel or two off the depth prepass; pull it
+      // forward so its own body's depth never hides it (nearer bodies still do).
       polygonOffset: true,
-      polygonOffsetFactor: 2,
-      polygonOffsetUnits: 2,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4,
     }),
   );
   wash.renderOrder = 0;
+
+  // Depth only, opaque, so it draws before every transparent pass: bodies behind this
+  // one are hidden even where its line pass leaves gaps between lines.
+  const depth = new THREE.Mesh(
+    geometry,
+    new THREE.ShaderMaterial({
+      uniforms: { ...shared, uOffsetPx: { value: new THREE.Vector2(0, 0) } },
+      vertexShader: VERTEX,
+      fragmentShader: 'void main() { gl_FragColor = vec4(0.0); }',
+      colorWrite: false,
+    }),
+  );
 
   const lines = new THREE.Mesh(
     geometry,
@@ -201,12 +212,15 @@ export function createEngravedBody(shared: SharedUniforms, opts: EngravedBodyOpt
       vertexShader: VERTEX,
       fragmentShader: LINE_FRAGMENT,
       transparent: true,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     }),
   );
   lines.renderOrder = 1;
 
   const spinner = new THREE.Group();
-  spinner.add(wash, lines);
+  spinner.add(depth, wash, lines);
   const group = new THREE.Group();
   group.add(spinner);
 
