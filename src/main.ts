@@ -8,6 +8,7 @@ import { mixPalette, type Palette } from './render/palette';
 import { createEclipticRing } from './render/ecliptic-ring';
 import { createOrbits } from './render/orbits';
 import { createPaper } from './render/paper';
+import { createSky } from './render/sky';
 import { createSolarSystem } from './render/solar-system';
 import { paletteFor, readTheme, toggleLabel, toggled, writeTheme, type Theme } from './render/theme';
 import { applyPalette, createSharedUniforms, setViewport } from './render/uniforms';
@@ -48,6 +49,8 @@ const orbits = createOrbits(shared, solar);
 scene.add(orbits.group);
 const ring = createEclipticRing(shared);
 scene.add(ring.group);
+const sky = createSky(shared);
+scene.add(sky.group);
 
 // ---- Clock ---------------------------------------------------------------------------
 
@@ -126,6 +129,7 @@ function resize(): void {
   setViewport(shared, renderer);
   orbits.setResolution(width, height);
   ring.setResolution(width, height);
+  sky.setResolution(width, height);
 }
 window.addEventListener('resize', resize);
 resize();
@@ -179,7 +183,7 @@ if (params.has('tune')) {
 }
 
 if (import.meta.env.DEV) {
-  (window as unknown as { __orrery: unknown }).__orrery = { clock, solar, orbits, ring, camera, controls, computeSystem };
+  (window as unknown as { __orrery: unknown }).__orrery = { clock, solar, orbits, ring, sky, camera, controls, computeSystem };
 }
 
 // ---- Frame loop ----------------------------------------------------------------------
@@ -221,6 +225,7 @@ renderer.setAnimationLoop((now) => {
   const distance = camera.position.distanceTo(controls.target);
   updateFov(distance);
   updateClipPlanes(distance);
+  sky.update(camera);
   solar.sun.face(camera);
   renderer.render(scene, camera);
 });

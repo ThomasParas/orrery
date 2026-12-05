@@ -194,3 +194,25 @@ They were chosen so Earth sits at 10, Neptune at about 55, and Pluto at most abo
   FOV), the near arc of the ring falls below the bottom edge at 1280×800. The ring
   needs a distance of roughly 230 or more from that elevation to fit. The rig's
   `maxDistance` and home distance should be set from a measurement.
+
+## Sky dome (Plan 3, Task 8)
+
+- **Stars are depth-tested, not `depthTest: false`.** The body depth prepass writes no
+  colour and the washes are translucent, so with depth testing off the stars showed
+  through the planets. The dome is camera-centred at radius 1000, well inside
+  `far = 4000`, so testing depth never clips it. It still draws at renderOrder −0.5.
+- Star symbols: size `clamp(7.5 − 1.1 mag, 1.2, 9)` CSS px. Stars without rays fill
+  their sprite; mag < 1.5 gets a 0.35-size disc and a thin cross to the sprite edge;
+  mag < 0.5 adds shorter diagonals. Coverage of sub-2-px sprites is scaled by area so
+  faint stars stay faint. Alpha `mix(1, 0.45, smoothstep(2, 6.5, mag))`, colour `uInk`.
+- Constellation figures are one `LineSegments2` using the shared ink-line material with
+  `dashed = true`, 0.8 px, opacity 0.35, dash 4.5 / gap 3.2 world units on the dome
+  (≈ 6 / 4 CSS px at 35° FOV, 800 px tall; dashes shorten as the FOV widens up close).
+- Checked: Regulus lies at ecliptic latitude +0.46°, Spica −2.06°, Antares −4.57°
+  (longitudes 149.8°, 203.8°, 249.8°). Seen from between the Sun and Jupiter on
+  2026-12-05, Regulus projects 6 px off Jupiter's ecliptic line at 1280×800, with
+  Jupiter (heliocentric longitude 136°) between Pollux and Regulus, at Cancer's edge.
+- `sky.stars` (`{ hr, name, mag, dir }`, brightest first) and `sky.constellations`
+  (`{ id, name, dir }`, `dir` = normalized mean of the figure's vertices) are exposed
+  for Plan 4's picking and card. A star's screen point is
+  `camera.position + dir × SKY_RADIUS` projected with the camera.
