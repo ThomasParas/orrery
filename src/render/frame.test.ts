@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toThree } from './frame';
+import { fromThree, toThree } from './frame';
 import { vec } from '../sim/vec';
 
 describe('toThree', () => {
@@ -11,5 +11,13 @@ describe('toThree', () => {
   it('is right-handed: x × y = z survives the mapping', () => {
     const x = toThree(vec(1, 0, 0)), y = toThree(vec(0, 1, 0)), z = toThree(vec(0, 0, 1));
     expect(x.clone().cross(y).distanceTo(z)).toBeLessThan(1e-12);
+  });
+});
+
+describe('fromThree', () => {
+  it('inverts toThree', () => {
+    const v = vec(0.3, -1.2, 0.7);
+    const back = fromThree(toThree(v));
+    expect([back.x, back.y, back.z]).toEqual([0.3, -1.2, 0.7]);
   });
 });

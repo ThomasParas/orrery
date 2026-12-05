@@ -19,6 +19,7 @@ import { Clock } from './sim/clock';
 import { computeSystem } from './sim/system';
 import { createKeys } from './ui/keys';
 import { mountRegulator } from './ui/regulator';
+import { mountSelection } from './ui/selector';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#plate');
 const toggle = document.querySelector<HTMLButtonElement>('#theme-toggle');
@@ -77,10 +78,6 @@ if (dateParam) {
 // ---- Camera ----------------------------------------------------------------------------
 
 const rig = createRig(camera, canvas, solar.bodies, reducedMotion);
-rig.onSelect((id) => {
-  const view = id ? solar.bodies.get(id) : undefined;
-  if (view) rig.flyTo(view);
-});
 
 let state = computeSystem(clock.ut);
 solar.update(state, camera);
@@ -151,6 +148,7 @@ showTheme(theme, false);
 const keys = createKeys();
 keys.bind(['t'], switchTheme);
 const regulator = mountRegulator(document.body, clock, keys);
+const selector = mountSelection(document.body, { rig, solar, sky, camera, canvas, keys, state: () => state });
 
 if (params.has('tune')) {
   const { openTuningPanel } = await import('./tune');
@@ -162,7 +160,7 @@ if (params.has('tune')) {
 }
 
 if (import.meta.env.DEV) {
-  (window as unknown as { __orrery: unknown }).__orrery = { clock, regulator, solar, orbits, ring, sky, belt, rig, finish, renderer, camera, controls: rig.controls, computeSystem };
+  (window as unknown as { __orrery: unknown }).__orrery = { clock, regulator, selector, solar, orbits, ring, sky, belt, rig, finish, renderer, camera, controls: rig.controls, computeSystem };
 }
 
 // ---- Frame loop ----------------------------------------------------------------------
@@ -195,6 +193,7 @@ renderer.setAnimationLoop((now) => {
 
   rig.update(dtSeconds);
   regulator.update();
+  selector.update();
   sky.update(camera);
   solar.sun.face(camera);
   renderer.render(scene, camera);

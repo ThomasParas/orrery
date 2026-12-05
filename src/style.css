@@ -170,3 +170,62 @@ html, body {
   font-style: italic;
   opacity: 0.85;
 }
+
+/* ---- Info card ------------------------------------------------------------------------ */
+
+.card {
+  position: fixed;
+  top: 84px;
+  right: 24px;
+  width: 340px;
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 84px - 140px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 16px 18px 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.card[hidden] { display: none; }
+.card__title {
+  margin: 0;
+  font: 500 20px 'Cinzel', serif;
+  letter-spacing: 0.08em;
+}
+.card__group {
+  margin: 2px 0 10px;
+  font-style: italic;
+  opacity: 0.85;
+}
+.card__description { margin: 0 0 10px; }
+.card__note {
+  margin: 0 0 10px;
+  padding: 6px 8px;
+  border: 1px dashed var(--plate-rule);
+  font-style: italic;
+}
+.card__facts {
+  margin: 0 0 10px;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--plate-rule);
+}
+.card__fact { margin: 0 0 6px; }
+.card__label {
+  font: 500 10.5px 'Cinzel', serif;
+  letter-spacing: 0.1em;
+  opacity: 0.8;
+}
+.card__value { margin: 0; }
+.card__discovery,
+.card__constellation {
+  margin: 0 0 6px;
+  font-style: italic;
+}
+.card__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.card__actions .plate-button { padding: 5px 12px; font-size: 12px; }
+.card__close { margin-left: auto; }
+.card [hidden] { display: none; }

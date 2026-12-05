@@ -315,3 +315,34 @@ They were chosen so Earth sits at 10, Neptune at about 55, and Pluto at most abo
 - Plate furniture now has a solid paper ground and a double rule (`.plate`: 1 px ink
   border, 3 px paper gap, 1 px rule as box-shadows) so ring glyphs and orbit lines
   never show through it.
+
+## Info card and selection (Plan 4, Task 3)
+
+- **Where the selection lives.** `src/ui/selector.ts` (`mountSelection`) owns the
+  `Selection` (from `selection.ts`), mounts the card (`card.ts`), routes the rig's
+  `onSelect`, and checks the follow each frame. The card's text comes from the pure,
+  tested `card-model.ts` (`bodyCard`, `starCard`, `constellationCard`), refreshed at most
+  4× a second; only changed text nodes are touched, so focus survives the refresh.
+- **Picking order:** the rig's body pick (20 px); on a miss, stars brighter than
+  magnitude 4.5 within 12 px, then constellation segments within 8 px (`sky-pick.ts`,
+  pure and tested). Stars and segments are projected only on a click. `sky.ts` now keeps
+  each constellation's segments (`SkyConstellation.segments`, pairs of unit vectors).
+- **Constellation identity.** The selection keeps the IAU id ("Ser" for both halves of
+  Serpens); the selector also keeps the index into `sky.constellations` for the name and
+  the `face` direction. "Within it now" compares Astronomy Engine's constellation symbol
+  for each wanderer (the Sun, the Moon, the planets and Pluto) with that id, so both
+  halves of Serpens list the same planets, which is correct: the IAU boundary is one.
+- **Follow button.** Within 30 radii of the body it follows from where the camera is
+  (`rig.follow`); farther away it glides in (`rig.flyTo`). **Close** closes the card and
+  releases the follow but leaves the camera where it is; Escape, H (and Task 4's Whole
+  instrument) close it and fly home.
+- If the rig stops following for any other reason, the selection drops to "not
+  following" so the card offers Follow again. Selecting a hidden comet releases any
+  current follow (there is nothing to fly to) and shows the reason instead of distances.
+- Stars and constellations turn the camera to face them (`rig.face`) and keep any
+  current follow, so a star can be seen behind the planet being followed.
+- `formatPeriod` puts anything under 2 days in hours, so Io "goes round its planet in
+  42.5 hours" (the plan's rule, kept).
+- **Review screenshots of interactive states:** `node scripts/shoot.ts <url> <out.png>
+  [script] [waitMs] [WxH]` drives headless Chrome over the DevTools protocol, runs the
+  script against the DEV `__orrery` handle, and reports console errors.

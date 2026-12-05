@@ -26,6 +26,8 @@ export interface SkyConstellation {
   name: string;
   /** Unit direction of the mean of its line vertices, in three space: where to turn to face it. */
   dir: THREE.Vector3;
+  /** Its figure's segments as pairs of unit directions [a0, b0, a1, b1, …], for picking. */
+  segments: THREE.Vector3[];
 }
 
 export interface Sky {
@@ -166,6 +168,7 @@ export function createSky(shared: SharedUniforms): Sky {
     const b = new THREE.Vector3();
     for (const c of file.constellations) {
       const mean = new THREE.Vector3();
+      const segments: THREE.Vector3[] = [];
       for (const line of c.lines) {
         for (let k = 0; k < line.length; k++) {
           toThreeInto(vec(...line[k]), b).normalize();
@@ -173,10 +176,11 @@ export function createSky(shared: SharedUniforms): Sky {
           if (k > 0) {
             toThreeInto(vec(...line[k - 1]), a).normalize();
             positions.push(a.x * SKY_RADIUS, a.y * SKY_RADIUS, a.z * SKY_RADIUS, b.x * SKY_RADIUS, b.y * SKY_RADIUS, b.z * SKY_RADIUS);
+            segments.push(a.clone(), b.clone());
           }
         }
       }
-      constellations.push({ id: c.id, name: c.name, dir: mean.normalize() });
+      constellations.push({ id: c.id, name: c.name, dir: mean.normalize(), segments });
     }
     lineGeometry.setPositions(positions);
     lineGeometry.setColors(plainInk(positions.length / 3));

@@ -24,3 +24,29 @@ export const REGULATOR = {
   speedsLabel: 'Speed of the clockwork',
   pause: 'Pause',
 } as const;
+
+// ---- Info card -------------------------------------------------------------------------
+
+export const CARD = {
+  label: 'About the selected object',
+  fromSun: 'From the Sun',
+  fromEarth: 'From the Earth',
+  year: 'Year',
+  moonYear: 'Goes round its planet in',
+  day: 'Day',
+  backwards: ', turning backwards',
+  liesIn: (name: string) => `Seen from Earth, it lies in ${name}`,
+  follow: 'Follow',
+  release: 'Release',
+  close: 'Close',
+  starGroup: 'A fixed star',
+  starNote: 'So distant that its place among its fellows has not sensibly changed since the days of Hipparchus.',
+  magnitude: 'Magnitude',
+  inConstellation: 'In the constellation',
+  inFront: 'In front of it from Earth',
+  nothingInFront: 'No planet stands before it tonight.',
+  constellationGroup: 'A constellation',
+  constellationNote: 'One of the figures into which astronomers divide the heavens; the planets wander only through those that lie along the zodiac.',
+  within: 'Within it now',
+  nothingWithin: 'No planet lies within it now.',
+} as const;

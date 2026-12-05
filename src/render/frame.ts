@@ -8,3 +8,7 @@ export function toThree(v: Vec3): THREE.Vector3 {
 export function toThreeInto(v: Vec3, out: THREE.Vector3): THREE.Vector3 {
   return out.set(v.x, v.z, -v.y);
 }
+/** three.js (x, y, z) → sim ecliptic frame: the inverse of `toThree`. */
+export function fromThree(v: { x: number; y: number; z: number }): Vec3 {
+  return { x: v.x, y: -v.z, z: v.y };
+}
