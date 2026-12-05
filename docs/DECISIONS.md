@@ -68,3 +68,14 @@ In `src/sim/scale.ts`, following spec §4:
 
 They were chosen so Earth sits at 10, Neptune at about 55, and Pluto at most about 70
 (10·√49.3 ≈ 70.2), and they're to be tuned by eye in Plan 3.
+
+## Body textures: 1K colour JPEG, grey in the shader (Plan 3, Task 1)
+
+- The spec asked for 1K greyscale WebP. `sips` cannot write WebP, so
+  `scripts/build-textures.sh` writes 1024 px colour JPEG (quality 80) and the body
+  shader takes luminance. Saturn's ring profile stays PNG for its alpha channel.
+- Venus uses the atmosphere map (`2k_venus_atmosphere.jpg`), since its cloud deck is
+  what an observer sees. Total `public/textures/`: 1.1 MB.
+- `src/render/frame.test.ts`: the plan expected `[0, 1, 0]` for sim +z, but the
+  mapping `(x, z, −y)` gives `−0` in the last slot and `toEqual` tells `+0` from `−0`.
+  The test now expects `[0, 1, -0]`; the mapping is unchanged.
