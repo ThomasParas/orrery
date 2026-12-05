@@ -105,7 +105,7 @@ export function formatDate(c: CalendarDate): string {
   return `the ${ordinal(c.day)} of ${MONTHS[c.month - 1]}, ${yearText(c.year)} · ${pad2(c.hour)}:${pad2(Math.floor(c.minute))} GMT`;
 }
 
-const FORMAT_HELP = 'Write a date like "14 Oct 1066", "1066-10-14", "October 14, 1066" or "44 BC".';
+const FORMAT_HELP = 'Write a date like "14 Oct 1066", "1066-10-14", "October 14, 1066", "14/10/1066" or "44 BC".';
 export const RANGE_ERROR = 'The orrery runs from 3000 BC to AD 3000.';
 
 function monthFromName(name: string): number | null {
@@ -145,6 +145,7 @@ export function parseCalendarDate(input: string): ParseResult {
   const iso = text.match(/^(-?\d{1,4})-(\d{1,2})-(\d{1,2})$/);
   const dayFirst = text.match(/^(?:the )?(\d{1,2})(?:st|nd|rd|th)?(?: of)? ([A-Za-z]+)\.?,? (\d{1,4})$/i);
   const monthFirst = text.match(/^([A-Za-z]+)\.? (\d{1,2})(?:st|nd|rd|th)?,? (\d{1,4})$/);
+  const slashed = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{1,4})$/); // DD/MM/YYYY, day first
   const yearOnly = text.match(/^(\d{1,4})$/);
 
   if (iso) {
@@ -160,6 +161,10 @@ export function parseCalendarDate(input: string): ParseResult {
     month = monthFromName(monthFirst[1]);
     day = Number(monthFirst[2]);
     year = Number(monthFirst[3]);
+  } else if (slashed) {
+    day = Number(slashed[1]);
+    month = Number(slashed[2]);
+    year = Number(slashed[3]);
   } else if (yearOnly) {
     year = Number(yearOnly[1]);
   }

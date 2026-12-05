@@ -82,7 +82,7 @@ export const HELP = {
   items: [
     'Drag to turn the instrument about its centre; scroll, or pinch, to come nearer or draw back.',
     'Click a planet, moon or comet to fly to it and follow it on its course. Click a star, or the figure of a constellation, to turn towards it.',
-    'Click the date to set the instrument to any day between 3000 BC and AD 3000: write "14 Oct 1066", "1066-10-14", "October 14, 1066" or "44 BC".',
+    'Click the date to set the instrument to any day between 3000 BC and AD 3000: write "14 Oct 1066", "1066-10-14", "October 14, 1066", "14/10/1066" or "44 BC".',
   ],
   keysTitle: 'Keys',
   keys: [

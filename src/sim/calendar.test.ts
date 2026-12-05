@@ -92,11 +92,16 @@ describe('parseDate', () => {
     ['20 July 1969 20:17 GMT', d(1969, 7, 20, 20, 17)],
     ['the 14th of October, 1066 · 09:30 GMT', d(1066, 10, 14, 9, 30)],
     ['  1 jan   2000  ', d(2000, 1, 1)],
+    ['14/10/1066', d(1066, 10, 14)],
+    ['4/7/1776', d(1776, 7, 4)],
+    ['01/01/2000', d(2000, 1, 1)],
+    ['15/03/44 BC', d(-43, 3, 15)],
+    ['20/07/1969 20:17', d(1969, 7, 20, 20, 17)],
   ])('reads %j', (text, expected) => {
     expect(parseDate(text)).toEqual({ ok: true, date: expected });
   });
 
-  it.each(['', 'yesterday', '1582-10-10', '2000-02-30', '0 AD', '3001', '3001 BC', '14 Foo 1066', '25:00 1 Jan 2000'])(
+  it.each(['', 'yesterday', '1582-10-10', '2000-02-30', '0 AD', '3001', '3001 BC', '14 Foo 1066', '25:00 1 Jan 2000', '10/14/1066', '31/02/2000', '14/10'])(
     'refuses %j with a helpful message',
     (text) => {
       const result = parseDate(text);
