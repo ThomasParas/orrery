@@ -401,3 +401,51 @@ They were chosen so Earth sits at 10, Neptune at about 55, and Pluto at most abo
 - **Cost:** `labels.update` 0.007 ms per call (300 calls, headless Chrome on the M1 Max
   GPU via Metal); the built-in browser pane throttles rAF to ~2 fps when not on screen,
   so timing there is meaningless.
+
+## Persistence, error plates, phone layout (Plan 4, Task 6)
+
+- **State:** unchanged; only the theme (`theme`) and the layers (`orrery.layers`) persist.
+  Every load opens on Now in real time unless `?date=` is given.
+- **Plates and notes** live in `src/ui/plates.ts`: `showErrorPlate` (covers the page, the
+  engraved double rule) for no WebGL 2 and a lost context; `showNote` (small,
+  dismissible, top centre) for the star charts failing and the phone note. Copy in
+  `copy.ts` (`PLATES`, `CARTOUCHE`).
+- **No WebGL 2** now halts `main.ts` with `await new Promise<never>(() => {})` instead of
+  `throw`, so the plate is shown with no uncaught error in the console. The plate is
+  always parchment (the theme is applied later in `main.ts`).
+- `sky.ready` now resolves `true`/`false` (it already swallowed the failure); `false`
+  shows the star note. Only the stars are missing then: the constellation figures load
+  from their own file and still draw.
+- **Lost context:** `preventDefault()`, the plate, and `location.reload()` on
+  `webglcontextrestored` (the simplest correct rebuild of every GPU resource). The reload
+  keeps the URL, so a `?date=` survives, but a date typed into the regulator does not.
+- **Tab hidden:** the animation loop is removed while `document.hidden`, and on return
+  the `THREE.Timer` is reset so the first delta is one frame, not the time away. The
+  clock is not touched (in Now mode it rejoins the present on its next tick).
+- **Phones / narrow windows** (`max-width: 820px`, CSS only, so a narrow desktop window
+  gets it too): compact cartouche across the top; the menu one row beneath it, scrolling
+  sideways; popovers, notes and the catalogue full width below the menu; the regulator
+  full width with date + Now on one row and the presets scrolling sideways, starting
+  scrolled so the pause is centred; the card a bottom sheet (max 42 vh) over the
+  regulator. The phone note itself needs `(pointer: coarse) and (max-width: 820px)` and
+  shows once per visit (`sessionStorage`, key `orrery.phoneNoteSeen`).
+- **Bottom sheet framing:** while the sheet is open on a narrow screen the camera gets a
+  view offset of half the sheet's height (`camera.setViewOffset`), so the followed body
+  sits in the middle of the part still visible. Picking, labels and sky picks all use the
+  same projection matrix, so they stay consistent.
+- **Portrait follow distance:** the default follow distance is radius × 6 × max(1,
+  1/aspect), so on a portrait phone the planet fits the narrow width (it overflowed it).
+- **Taps:** the click slop is 10 px for `pointerType === 'touch'` (4 px for a mouse);
+  OrbitControls already handles drag and pinch.
+- **Title cartouche:** "An Orrery" / "or a View of the Heavens", then "Engraved for
+  thomasparas.com" (link, same tab) and "About this instrument" on one line. The page
+  title is "An Orrery, or a View of the Heavens"; the canvas label lost "test scene".
+- **Rough edges from Tasks 2–4, fixed:**
+  (a) phones: the layout above.
+  (b) A followed comet with the Comets layer switched off is released (the card stays,
+  without Follow); the selector treats a body as shown only when it is inside its window
+  *and* its object is visible, so Follow and catalogue selection respect the layer too.
+  (c) Escape and H are now claimed by the selector at priority 0 and always close the
+  card and fly home (`selector.home()`), so Escape from a focused checkbox behaves as
+  everywhere else; popovers (20) and the catalogue (10) still take Escape first.
+  (d) Fullscreen still unverified in a real desktop browser (see the Task 4 note).

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Rig } from '../camera/rig';
 import { fromThree } from '../render/frame';
 import { SKY_RADIUS, type Sky, type SkyStar } from '../render/sky';
-import type { SolarSystem } from '../render/solar-system';
+import type { BodyView, SolarSystem } from '../render/solar-system';
 import { bodyById } from '../sim/bodies';
 import type { SystemState } from '../sim/system';
 import { mountCard, type Card, type CardFollow } from './card';
@@ -80,10 +80,15 @@ export function mountSelection(root: HTMLElement, deps: SelectorDeps): Selector 
     return solar.bodies.get(id);
   }
 
+  /** Drawn now: inside its window (comets) and not switched off by the Comets layer. */
+  function shown(v: BodyView | undefined): v is BodyView {
+    return !!v && v.visible && v.object.visible;
+  }
+
   function followSelected(): void {
     if (selection.kind !== 'body') return;
     const v = view(selection.id);
-    if (!v || !v.visible) return;
+    if (!shown(v)) return;
     if (camera.position.distanceTo(v.object.position) < v.radius * NEAR_RADII) rig.follow(v);
     else rig.flyTo(v);
     set(follow(selection));
@@ -99,7 +104,7 @@ export function mountSelection(root: HTMLElement, deps: SelectorDeps): Selector 
         const info = bodyById(selection.id);
         const v = view(selection.id);
         if (!info) return null;
-        const mode: CardFollow = !v?.visible ? null : selection.following ? 'release' : 'follow';
+        const mode: CardFollow = !shown(v) ? null : selection.following ? 'release' : 'follow';
         return { model: bodyCard(info, state), follow: mode };
       }
       case 'star': {
@@ -170,10 +175,11 @@ export function mountSelection(root: HTMLElement, deps: SelectorDeps): Selector 
     else pickSkyAt(at.x, at.y);
   });
 
-  // Escape and H close the card; the rig then flies home (they are not claimed here).
+  // Escape and H close the card and fly home, from anywhere (a focused checkbox included);
+  // popovers (20) and the catalogue (10) claim Escape first.
   keys.bind(['Escape', 'h'], () => {
-    if (selection.kind !== 'none') set(clear());
-    return false;
+    selector.home();
+    return true;
   });
 
   const selector: Selector = {
@@ -185,7 +191,7 @@ export function mountSelection(root: HTMLElement, deps: SelectorDeps): Selector 
       const v = view(id);
       if (!v) return;
       let next = select(selection, { kind: 'body', id });
-      if (v.visible) {
+      if (shown(v)) {
         rig.flyTo(v);
         next = follow(next);
       } else {
@@ -221,8 +227,9 @@ export function mountSelection(root: HTMLElement, deps: SelectorDeps): Selector 
     update() {
       if (selection.kind === 'body' && selection.following) {
         const v = view(selection.id);
-        if (!v || !v.visible) {
-          // A comet left its window: release, keep the card with the reason (spec §8).
+        if (!shown(v)) {
+          // A comet left its window, or the Comets layer was switched off: release, keep
+          // the card (with the reason, if it left its window; spec §8).
           rig.release();
           set(onBodyHidden(selection, selection.id));
         } else if (rig.followed !== v) {

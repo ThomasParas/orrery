@@ -40,7 +40,8 @@ export interface Sky {
   stars: SkyStar[];
   constellations: SkyConstellation[];
   /** Resolves when both catalogues have loaded (or failed: the sky stays empty). */
-  ready: Promise<void>;
+  /** Resolves true once the stars and figures are loaded, false if they could not be. */
+  ready: Promise<boolean>;
   /** Keep the dome centred on the camera, so it never parallaxes or clips. */
   update(camera: THREE.Camera): void;
   setResolution(cssWidth: number, cssHeight: number): void;
@@ -189,9 +190,10 @@ export function createSky(shared: SharedUniforms): Sky {
   });
 
   const ready = Promise.all([loadStars, loadLines]).then(
-    () => undefined,
+    () => true,
     (error: unknown) => {
       console.warn('The star chart could not be loaded; the sky stays empty.', error);
+      return false;
     },
   );
 

@@ -70,6 +70,15 @@ export function mountRegulator(root: HTMLElement, clock: Clock, keys: Keys): Reg
   section.append(dateRow, message, presets, rate);
   root.append(section);
 
+  // On a narrow screen the presets scroll sideways: start with the pause in the middle.
+  function centrePause(): void {
+    if (presets.scrollWidth <= presets.clientWidth) return;
+    const pause = buttons.get(0);
+    if (pause) presets.scrollLeft = pause.offsetLeft - presets.offsetLeft - (presets.clientWidth - pause.offsetWidth) / 2;
+  }
+  requestAnimationFrame(centrePause);
+  matchMedia('(max-width: 820px)').addEventListener('change', () => requestAnimationFrame(centrePause));
+
   // ---- Messages ------------------------------------------------------------------------
   let messageTimer = 0;
   function say(text: string, sticky: boolean): void {

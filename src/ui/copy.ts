@@ -113,3 +113,21 @@ export const ABOUT = {
   back: 'Return to thomasparas.com',
   backHref: 'https://thomasparas.com/',
 } as const;
+
+// ---- Title cartouche, notes and error plates (Plan 4, Task 6) ----------------------------
+
+export const CARTOUCHE = {
+  title: 'An Orrery',
+  sub: 'or a View of the Heavens',
+  home: 'Engraved for thomasparas.com',
+  homeHref: 'https://thomasparas.com/',
+} as const;
+
+export const PLATES = {
+  noWebgl: 'This orrery needs a browser that can draw WebGL 2. Try a recent Chrome, Firefox, Safari or Edge.',
+  starsFailed: 'The star charts could not be fetched; the planets are unaffected.',
+  contextLost: 'The engraving was interrupted; restoring…',
+  phone: 'This orrery is best seen on a larger screen.',
+  dismiss: 'Dismiss',
+  noteLabel: 'Notice',
+} as const;

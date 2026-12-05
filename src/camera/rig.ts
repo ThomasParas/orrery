@@ -18,6 +18,7 @@ const FACE_SECONDS = 0.9;
 const FOLLOW_TAU = 0.12;
 const ORBIT_STEP = THREE.MathUtils.degToRad(5);
 const CLICK_SLOP_PX = 4;
+const TAP_SLOP_PX = 10;
 /** A moon closer than this to its planet's centre on screen is not pickable. */
 const MOON_CLEARANCE_PX = 12;
 const SUN_RADIUS = 0.9;
@@ -284,7 +285,7 @@ export function createRig(
     flyTo(view, opts = {}) {
       offset.subVectors(camera.position, controls.target);
       atHome = false;
-      glide(() => view.object.position, offset.clone(), opts.distance ?? view.radius * 6, view, opts.cut ?? false);
+      glide(() => view.object.position, offset.clone(), opts.distance ?? view.radius * 6 * Math.max(1, 1 / camera.aspect), view, opts.cut ?? false);
     },
     follow(view) {
       animation = null;
@@ -344,7 +345,8 @@ export function createRig(
     if (!down || down.id !== e.pointerId) return;
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
     down = null;
-    if (moved >= CLICK_SLOP_PX) return;
+    // A fingertip wobbles more than a mouse: allow a larger slop for a tap.
+    if (moved >= (e.pointerType === 'touch' ? TAP_SLOP_PX : CLICK_SLOP_PX)) return;
     const rect = canvas.getBoundingClientRect();
     const at = { x: e.clientX - rect.left, y: e.clientY - rect.top };
     const id = rig.pick(at.x, at.y);

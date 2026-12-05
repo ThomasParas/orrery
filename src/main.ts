@@ -24,17 +24,18 @@ import { mountLabels } from './ui/labels';
 import { mountMenu } from './ui/menu';
 import { mountRegulator } from './ui/regulator';
 import { mountSelection } from './ui/selector';
+import { CARTOUCHE, PLATES } from './ui/copy';
+import { maybeShowPhoneNote, showErrorPlate, showNote } from './ui/plates';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#plate');
 const toggle = document.querySelector<HTMLButtonElement>('#theme-toggle');
 if (!canvas || !toggle) throw new Error('index.html is missing #plate or #theme-toggle');
 
 if (!canvas.getContext('webgl2')) {
-  const plate = document.createElement('p');
-  plate.className = 'no-webgl';
-  plate.textContent = 'This orrery needs a browser that can draw WebGL 2. Try a recent Chrome, Firefox, Safari or Edge.';
-  document.body.replaceChildren(plate);
-  throw new Error('WebGL 2 unavailable');
+  document.body.replaceChildren();
+  showErrorPlate(document.body, PLATES.noWebgl);
+  // Stop here without an uncaught error: the plate is the whole message.
+  await new Promise<never>(() => {});
 }
 
 const params = new URLSearchParams(location.search);
@@ -149,6 +150,22 @@ showTheme(theme, false);
 
 // ---- Interface (plate furniture) ---------------------------------------------------------
 
+// The title cartouche (its About link is added by the menu).
+const cartouche = document.querySelector<HTMLElement>('.cartouche');
+if (cartouche) {
+  const title = document.createElement('p');
+  title.className = 'cartouche__title';
+  title.textContent = CARTOUCHE.title;
+  const sub = document.createElement('p');
+  sub.className = 'cartouche__sub';
+  sub.textContent = CARTOUCHE.sub;
+  const home = document.createElement('a');
+  home.className = 'plate-link cartouche__home';
+  home.href = CARTOUCHE.homeHref;
+  home.textContent = CARTOUCHE.home;
+  cartouche.replaceChildren(title, sub, home);
+}
+
 const keys = createKeys();
 keys.bind(['t'], switchTheme);
 const regulator = mountRegulator(document.body, clock, keys);
@@ -165,10 +182,38 @@ const menu = mountMenu(document.body, {
   themeToggle: toggle,
   catalogue,
   home: () => selector.home(),
-  cartouche: document.querySelector<HTMLElement>('.cartouche'),
+  cartouche,
 });
+// On a narrow screen the card is a bottom sheet: shift the picture up by half its height so
+// the followed body sits in the middle of the part still visible.
+const narrow = matchMedia('(max-width: 820px)');
+function frameAroundCard(): void {
+  const sheet = narrow.matches && selector.card.open ? selector.card.element.offsetHeight : 0;
+  if (sheet > 0) camera.setViewOffset(window.innerWidth, window.innerHeight, 0, sheet / 2, window.innerWidth, window.innerHeight);
+  else if (camera.view?.enabled) camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
+selector.onChange(() => queueMicrotask(frameAroundCard));   // after the card has re-rendered
+narrow.addEventListener('change', frameAroundCard);
+window.addEventListener('resize', frameAroundCard);
+
 // Tab order follows the plate: cartouche, menu (and its popovers), catalogue, card, regulator.
 document.body.append(catalogue.element, selector.card.element, regulator.element);
+
+// ---- Notes and error plates (spec §8) -------------------------------------------------------
+
+void sky.ready.then((ok) => {
+  if (!ok) showNote(document.body, PLATES.starsFailed);
+});
+maybeShowPhoneNote(document.body, sessionStorage);
+
+// A lost context: say so, and rebuild everything by reloading once the browser restores it.
+let lostPlate: { remove(): void } | null = null;
+canvas.addEventListener('webglcontextlost', (event) => {
+  event.preventDefault();
+  lostPlate ??= showErrorPlate(document.body, PLATES.contextLost);
+});
+canvas.addEventListener('webglcontextrestored', () => location.reload());
 
 if (params.has('tune')) {
   const { openTuningPanel } = await import('./tune');
@@ -188,7 +233,7 @@ if (import.meta.env.DEV) {
 const timer = new THREE.Timer();
 let simMs = 0;
 let simFrames = 0;
-renderer.setAnimationLoop((now) => {
+function frame(now: number): void {
   timer.update(now);
   const dtSeconds = timer.getDelta();
   if (fade) {
@@ -220,4 +265,16 @@ renderer.setAnimationLoop((now) => {
   sky.update(camera);
   solar.sun.face(camera);
   renderer.render(scene, camera);
-});
+}
+
+// A hidden tab draws nothing; the clock is left alone (its next delta is capped anyway).
+function runWhileVisible(): void {
+  if (document.hidden) {
+    renderer.setAnimationLoop(null);
+  } else {
+    timer.reset();
+    renderer.setAnimationLoop(frame);
+  }
+}
+document.addEventListener('visibilitychange', runWhileVisible);
+runWhileVisible();
