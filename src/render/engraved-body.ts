@@ -59,7 +59,7 @@ const SHARED_FRAGMENT = /* glsl */ `
   /** Lit-ness 0..1: soft Lambert from the Sun times the surface albedo. */
   float toneAt(vec3 n, vec3 worldN) {
     vec3 L = normalize(uSunPos - vWorldPos);
-    float light = smoothstep(-0.12, 0.9, dot(worldN, L));
+    float light = smoothstep(-0.05, 0.6, dot(worldN, L));
     float lat = latitudeOf(n);
     float band = 0.5 + 0.5 * sin(lat * 14.0 + 1.3 * sin(lat * 5.0));
     float albedo = 1.0 - uBands * band;
@@ -98,7 +98,7 @@ const LINE_FRAGMENT = /* glsl */ `
     float x3 = x1 + x2;
     float w3 = w1 + w2;
 
-    float s1 = smoothstep(0.08, 0.35, amount);
+    float s1 = smoothstep(0.15, 0.4, amount);
     float s2 = smoothstep(0.42, 0.7, amount);
     float s3 = smoothstep(0.72, 0.95, amount);
 
@@ -126,7 +126,9 @@ const WASH_FRAGMENT = /* glsl */ `
     float strength = clamp(uWashOpacity * pigment, 0.0, 1.0);
     // Parchment: the tint multiplies the paper. Night: gouache, laid over the dark ground.
     vec3 onPaper = mix(uPaper, uPaper * uTint, strength);
-    vec3 onNight = mix(uPaper, uTint * 0.9, strength);
+    // On the night plate the shadowed side sinks back into the dark ground.
+    float lit = smoothstep(-0.05, 0.6, dot(N, normalize(uSunPos - vWorldPos)));
+    vec3 onNight = mix(uPaper, uTint * 0.9, strength * mix(0.18, 1.0, lit));
     vec3 col = mix(onPaper, onNight, uPolarity);
     // An uneven brushed edge just inside the outline.
     float edge = 0.06 + 0.08 * fbm(css * 0.08);

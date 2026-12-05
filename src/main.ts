@@ -58,8 +58,8 @@ controls.enablePan = false;
 
 const VIEWS = {
   far: new THREE.Vector3(8, 18, 40),
-  mid: new THREE.Vector3(10.5, 1.8, 5.5),
-  near: new THREE.Vector3(9.1, 0.35, 1.45),
+  mid: new THREE.Vector3(6.2, 1.6, 5.6),
+  near: new THREE.Vector3(7.3, 0.4, 1.75),
 } as const;
 const view = params.get('view');
 const start = view === 'far' || view === 'mid' || view === 'near' ? VIEWS[view] : VIEWS.mid;
