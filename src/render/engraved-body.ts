@@ -9,6 +9,8 @@ export interface EngravedBodyOptions {
   tint: string;
   /** 0..1 strength of procedural latitude bands (a stand-in for surface maps until Plan 3). */
   bands: number;
+  /** Optional surface map: its luminance sets the tone (colour is ignored). */
+  map?: THREE.Texture | null;
 }
 
 export interface EngravedBody {
@@ -16,9 +18,20 @@ export interface EngravedBody {
   uniforms: {
     uTint: THREE.IUniform<THREE.Vector3>;
     uBands: THREE.IUniform<number>;
+    uMapContrast: THREE.IUniform<number>;
   };
-  /** Turn the body on its axis (radians). */
+  /** Turn the body on its axis (radians), about its local +Y (north). */
   setSpin(angle: number): void;
+  /** Use a surface map for tone, or null to go back to procedural bands. */
+  setMap(texture: THREE.Texture | null): void;
+  /** Where the light comes from, in world space. */
+  setSunPosition(v: THREE.Vector3): void;
+  /**
+   * Point the body's local +Y along `north` (world space, unit). With `node`, local +X
+   * (the prime meridian at spin 0) lies along it, projected onto the equator; without
+   * it, the shortest rotation from +Y is used and the twist is arbitrary.
+   */
+  setAxis(north: THREE.Vector3, node?: THREE.Vector3): void;
 }
 
 const VERTEX = /* glsl */ `
@@ -28,7 +41,9 @@ const VERTEX = /* glsl */ `
   varying vec3 vWorldPos;
   varying vec3 vWorldNormal;
   varying vec3 vObjNormal;
+  varying vec2 vUv;
   void main() {
+    vUv = uv;
     vec4 world = modelMatrix * vec4(position, 1.0);
     vWorldPos = world.xyz;
     vWorldNormal = normalize(mat3(modelMatrix) * normal);
@@ -49,6 +64,10 @@ const SHARED_FRAGMENT = /* glsl */ `
   uniform vec3 uSunPos;
   uniform vec3 uTint;
   uniform float uBands;
+  uniform sampler2D uMap;
+  uniform float uHasMap;
+  uniform float uMapContrast;
+  varying vec2 vUv;
   varying vec3 vWorldPos;
   varying vec3 vWorldNormal;
   varying vec3 vObjNormal;
@@ -62,7 +81,13 @@ const SHARED_FRAGMENT = /* glsl */ `
     float light = smoothstep(-0.05, 0.6, dot(worldN, L));
     float lat = latitudeOf(n);
     float band = 0.5 + 0.5 * sin(lat * 14.0 + 1.3 * sin(lat * 5.0));
-    float albedo = 1.0 - uBands * band;
+    float albedo;
+    if (uHasMap > 0.5) {
+      float g = dot(texture2D(uMap, vUv).rgb, vec3(0.299, 0.587, 0.114));
+      albedo = mix(1.0, g * 1.25, uMapContrast);   // the texture darkens, never lightens past paper
+    } else {
+      albedo = 1.0 - uBands * band;
+    }
     return light * albedo;
   }
 `;
@@ -137,12 +162,17 @@ const WASH_FRAGMENT = /* glsl */ `
   }
 `;
 
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+
 export function createEngravedBody(shared: SharedUniforms, opts: EngravedBodyOptions): EngravedBody {
   const tint = hexToRgb(opts.tint);
   const own = {
     uSunPos: { value: new THREE.Vector3(0, 0, 0) },
     uTint: { value: new THREE.Vector3(tint[0], tint[1], tint[2]) },
     uBands: { value: opts.bands },
+    uMap: { value: opts.map ?? null } as THREE.IUniform<THREE.Texture | null>,
+    uHasMap: { value: opts.map ? 1 : 0 },
+    uMapContrast: { value: 0.85 },
   };
   const geometry = new THREE.SphereGeometry(opts.radius, 96, 64);
 
@@ -174,11 +204,36 @@ export function createEngravedBody(shared: SharedUniforms, opts: EngravedBodyOpt
   const group = new THREE.Group();
   group.add(spinner);
 
+  const basis = new THREE.Matrix4();
+  const x = new THREE.Vector3();
+  const z = new THREE.Vector3();
+
   return {
     group,
-    uniforms: { uTint: own.uTint, uBands: own.uBands },
+    uniforms: { uTint: own.uTint, uBands: own.uBands, uMapContrast: own.uMapContrast },
     setSpin(angle) {
       spinner.rotation.y = angle;
+    },
+    setMap(texture) {
+      own.uMap.value = texture;
+      own.uHasMap.value = texture ? 1 : 0;
+    },
+    setSunPosition(v) {
+      own.uSunPos.value.copy(v);
+    },
+    setAxis(north, node) {
+      if (node) {
+        // x = node with its north component removed; z = x × y completes a right-handed basis.
+        x.copy(node).addScaledVector(north, -node.dot(north));
+        if (x.lengthSq() > 1e-12) {
+          x.normalize();
+          z.crossVectors(x, north);
+          basis.makeBasis(x, north, z);
+          group.quaternion.setFromRotationMatrix(basis);
+          return;
+        }
+      }
+      group.quaternion.setFromUnitVectors(Y_AXIS, north);
     },
   };
 }

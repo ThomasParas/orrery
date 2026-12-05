@@ -8,6 +8,7 @@ import { createEngravedBody } from './render/engraved-body';
 import { createEngravedSun } from './render/engraved-sun';
 import { mixPalette, type Palette } from './render/palette';
 import { createPaper } from './render/paper';
+import { loadBodyTexture } from './render/textures';
 import { paletteFor, readTheme, toggleLabel, toggled, writeTheme, type Theme } from './render/theme';
 import { applyPalette, createSharedUniforms, setViewport } from './render/uniforms';
 
@@ -41,11 +42,14 @@ scene.add(sun.mesh);
 
 const jupiter = createEngravedBody(shared, { radius: 1.2, tint: '#c9935a', bands: 0.35 });
 jupiter.group.position.set(8, 0, 0);
-jupiter.group.rotation.z = THREE.MathUtils.degToRad(3);
+jupiter.setAxis(new THREE.Vector3(0, 1, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), THREE.MathUtils.degToRad(3)));
+jupiter.setSunPosition(new THREE.Vector3(0, 0, 0));
+void loadBodyTexture('jupiter').then(jupiter.setMap);
 scene.add(jupiter.group);
 
 const moon = createEngravedBody(shared, { radius: 0.2, tint: '#a39e93', bands: 0 });
 moon.group.position.set(8.6, 0.25, 2.4);
+void loadBodyTexture('moon').then(moon.setMap);
 scene.add(moon.group);
 
 const controls = new OrbitControls(camera, canvas);
