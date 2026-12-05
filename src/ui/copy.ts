@@ -50,3 +50,66 @@ export const CARD = {
   within: 'Within it now',
   nothingWithin: 'No planet lies within it now.',
 } as const;
+
+// ---- Menu, layers, catalogue, help, About ----------------------------------------------
+
+export const MENU = {
+  label: 'Instrument controls',
+  layers: 'Layers',
+  catalogue: 'Catalogue',
+  help: 'Help',
+  fullscreen: 'Fullscreen',
+  leaveFullscreen: 'Leave fullscreen',
+  home: 'Whole instrument',
+  close: 'Close',
+} as const;
+
+export const LAYER_LABELS = {
+  orbits: 'Orbits',
+  labels: 'Names of the bodies',
+  constellations: 'Constellation figures',
+  comets: 'Comets',
+  belt: 'The asteroid belt',
+} as const;
+
+export const CATALOGUE = {
+  title: 'Catalogue of the Bodies',
+  hint: 'Choose one to fly to it.',
+} as const;
+
+export const HELP = {
+  title: 'How to work the instrument',
+  items: [
+    'Drag to turn the instrument about its centre; scroll, or pinch, to come nearer or draw back.',
+    'Click a planet, moon or comet to fly to it and follow it on its course. Click a star, or the figure of a constellation, to turn towards it.',
+    'Click the date to set the instrument to any day between 3000 BC and AD 3000: write "14 Oct 1066", "1066-10-14", "October 14, 1066" or "44 BC".',
+  ],
+  keysTitle: 'Keys',
+  keys: [
+    ['Space', 'pause, or set going again'],
+    ['[ and ]', 'slower and faster, backwards and forwards'],
+    ['N', 'the present moment'],
+    ['H or Esc', 'the whole instrument'],
+    ['Arrows', 'turn the instrument'],
+    ['C', 'the catalogue'],
+    ['T', 'day or night plate'],
+    ['?', 'this help'],
+  ],
+  about: 'About this instrument',
+} as const;
+
+export const ABOUT = {
+  title: 'About this instrument',
+  intro: 'A working orrery after the manner of the old engraved plates, showing the heavens as they stand at any moment between 3000 BC and AD 3000. The planets are placed by modern reckoning; their sizes and distances are drawn to a compressed scale so that all may be seen at once.',
+  creditsTitle: 'With thanks to',
+  credits: [
+    { text: 'Planet and moon maps from Solar System Scope', href: 'https://www.solarsystemscope.com/textures/', licence: 'CC BY 4.0', licenceHref: 'https://creativecommons.org/licenses/by/4.0/' },
+    { text: 'Positions of the Sun, Moon and planets from Astronomy Engine, by Don Cross', href: 'https://github.com/cosinekitty/astronomy', licence: 'MIT', licenceHref: 'https://github.com/cosinekitty/astronomy/blob/master/LICENSE' },
+    { text: 'The stars from the Yale Bright Star Catalogue, fifth edition', href: 'http://tdc-www.harvard.edu/catalogs/bsc5.html', licence: null, licenceHref: null },
+    { text: 'The names of the stars from the IAU Working Group on Star Names', href: 'https://www.iau.org/public/themes/naming_stars/', licence: null, licenceHref: null },
+    { text: 'The figures of the constellations from d3-celestial, by Olaf Frohn', href: 'https://github.com/ofrohn/d3-celestial', licence: 'BSD-3-Clause', licenceHref: 'https://github.com/ofrohn/d3-celestial/blob/master/LICENSE' },
+    { text: 'Orbits of the minor planets and comets from the JPL Small-Body Database', href: 'https://ssd.jpl.nasa.gov/', licence: null, licenceHref: null },
+  ],
+  back: 'Return to thomasparas.com',
+  backHref: 'https://thomasparas.com/',
+} as const;

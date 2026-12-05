@@ -346,3 +346,35 @@ They were chosen so Earth sits at 10, Neptune at about 55, and Pluto at most abo
 - **Review screenshots of interactive states:** `node scripts/shoot.ts <url> <out.png>
   [script] [waitMs] [WxH]` drives headless Chrome over the DevTools protocol, runs the
   script against the DEV `__orrery` handle, and reports console errors.
+
+## Menu, layers, catalogue, help and credits (Plan 4, Task 4)
+
+- **Layers** live in `layer-control.ts` (`createLayerControl`), persisted under
+  `orrery.layers`. Orbits and the belt switch by `.visible`; the constellation lines are
+  switched only after `sky.ready` (the sky turns them on when they load). Comets are
+  re-hidden every frame in `applyFrame()` (after `solar.update` / `orbits.update`, which
+  set comet visibility from their windows); a hidden comet is not pickable because the
+  rig skips invisible objects. The labels flag is stored and exposed for Task 5.
+- **Escape order:** an open popover (priority 20), then the catalogue drawer (10), then
+  the card closes and the rig flies home (the selector does not claim the key). The
+  key handler now lets Escape through from checkboxes, so it closes the Layers popover
+  while a box has focus; every other key stays with the field.
+- **Popovers** (Layers, Help, About) are non-modal: one at a time, closed by the ×,
+  Escape or a pointerdown outside (which still reaches the canvas, so the click that
+  closes one can also pick a body). Opening moves focus to the first checkbox, or to the
+  panel itself (tabindex −1) so Tab continues from its top; closing returns focus to
+  the opener. About opens from Help (focus then returns to Help) and from a small "About
+  this instrument" link added under the cartouche's subtitle.
+- **Catalogue drawer** slides with `transform` and `opacity` and is `inert` while
+  closed. It keeps focus where it was and returns it on close. Hidden comets show the
+  first clause of their reason ("not shown before September 1992"), refreshed from the
+  frame state; selecting one opens its card with the full reason.
+- **Tab order** follows the plate: the cartouche link, the menu, the catalogue (when
+  open), the card, the regulator (main.ts re-appends them in that order).
+- **Links** in the credits are inline (so long credits wrap like text); their hover is a
+  thicker underline plus opacity, not a lift.
+- **Fullscreen could not be seen working here.** The button calls
+  `document.documentElement.requestFullscreen()` on a real click (checked by wrapping
+  the call), but the embedded browser pane never settles the promise and headless Chrome
+  has no fullscreen. The label switches on `fullscreenchange`; the button hides itself
+  when `document.fullscreenEnabled` is false. Worth a check in a desktop browser.

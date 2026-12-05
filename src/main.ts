@@ -17,7 +17,10 @@ import { applyPalette, createSharedUniforms, setViewport } from './render/unifor
 import { parseDate, utFromCalendar } from './sim/calendar';
 import { Clock } from './sim/clock';
 import { computeSystem } from './sim/system';
+import { mountCatalogue } from './ui/catalogue';
 import { createKeys } from './ui/keys';
+import { createLayerControl } from './ui/layer-control';
+import { mountMenu } from './ui/menu';
 import { mountRegulator } from './ui/regulator';
 import { mountSelection } from './ui/selector';
 
@@ -149,6 +152,18 @@ const keys = createKeys();
 keys.bind(['t'], switchTheme);
 const regulator = mountRegulator(document.body, clock, keys);
 const selector = mountSelection(document.body, { rig, solar, sky, camera, canvas, keys, state: () => state });
+const layers = createLayerControl({ solar, orbits, belt, sky }, localStorage);
+const catalogue = mountCatalogue(document.body, { keys, select: (id) => selector.selectBody(id) });
+const menu = mountMenu(document.body, {
+  keys,
+  layers,
+  themeToggle: toggle,
+  catalogue,
+  home: () => selector.home(),
+  cartouche: document.querySelector<HTMLElement>('.cartouche'),
+});
+// Tab order follows the plate: cartouche, menu (and its popovers), catalogue, card, regulator.
+document.body.append(catalogue.element, selector.card.element, regulator.element);
 
 if (params.has('tune')) {
   const { openTuningPanel } = await import('./tune');
@@ -160,7 +175,7 @@ if (params.has('tune')) {
 }
 
 if (import.meta.env.DEV) {
-  (window as unknown as { __orrery: unknown }).__orrery = { clock, regulator, selector, solar, orbits, ring, sky, belt, rig, finish, renderer, camera, controls: rig.controls, computeSystem };
+  (window as unknown as { __orrery: unknown }).__orrery = { clock, regulator, selector, layers, catalogue, menu, solar, orbits, ring, sky, belt, rig, finish, renderer, camera, controls: rig.controls, computeSystem };
 }
 
 // ---- Frame loop ----------------------------------------------------------------------
@@ -186,6 +201,7 @@ renderer.setAnimationLoop((now) => {
   solar.update(state, camera);
   orbits.update(state);
   belt.update(state.tt);
+  layers.applyFrame();
   if (import.meta.env.DEV && simFrames < 120) {
     simMs += performance.now() - t0;
     if (++simFrames === 120) console.info(`computeSystem + update: ${(simMs / 120).toFixed(2)} ms per frame (120-frame mean)`);
@@ -194,6 +210,7 @@ renderer.setAnimationLoop((now) => {
   rig.update(dtSeconds);
   regulator.update();
   selector.update();
+  catalogue.update(state);
   sky.update(camera);
   solar.sun.face(camera);
   renderer.render(scene, camera);

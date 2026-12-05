@@ -58,12 +58,6 @@ html, body {
   font-size: 14px;
 }
 
-#theme-toggle {
-  position: fixed;
-  top: 24px;
-  right: 24px;
-}
-
 .plate-button {
   padding: 8px 14px;
   font: 500 13px 'Cinzel', serif;
@@ -229,3 +223,181 @@ html, body {
 .card__actions .plate-button { padding: 5px 12px; font-size: 12px; }
 .card__close { margin-left: auto; }
 .card [hidden] { display: none; }
+
+/* ---- Links ---------------------------------------------------------------------------- */
+
+.plate-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  transition: opacity var(--plate-ms) var(--ease-spring);
+}
+/* Inline, so long credits wrap like text: the hover is the underline thickening, not a lift. */
+.plate-link:hover { text-decoration-thickness: 2px; opacity: 0.85; }
+.plate-link:active { opacity: 0.65; }
+.plate-link:focus-visible { outline: 2px solid var(--plate-ink); outline-offset: 2px; }
+
+.cartouche__about {
+  display: block;
+  margin-top: 4px;
+  padding: 0;
+  font: italic 12.5px 'Old Standard TT', Georgia, serif;
+  color: var(--plate-ink);
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  opacity: 0.85;
+  transition: transform var(--plate-ms) var(--ease-spring), opacity var(--plate-ms) var(--ease-spring);
+}
+.cartouche__about:hover { opacity: 1; transform: translateY(-1px); }
+.cartouche__about:active { opacity: 0.7; transform: translateY(1px); }
+.cartouche__about:focus-visible { outline: 2px solid var(--plate-ink); outline-offset: 2px; opacity: 1; }
+
+/* ---- Menu ------------------------------------------------------------------------------ */
+
+.menu {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: calc(100vw - 360px);
+}
+.plate-button[aria-expanded='true'] { color: var(--plate-paper); background: var(--plate-ink); }
+.plate-button[hidden] { display: none; }
+
+/* ---- Popovers: Layers, Help, About ------------------------------------------------------ */
+
+.popover {
+  position: fixed;
+  z-index: 2;
+  top: 78px;
+  right: 24px;
+  width: 330px;
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 78px - 140px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 14px 18px 16px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.popover[hidden] { display: none; }
+.popover:focus-visible { outline: 2px solid var(--plate-ink); outline-offset: 6px; }
+.popover--about { width: 440px; }
+.popover__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.popover__title {
+  margin: 0;
+  font: 500 15px 'Cinzel', serif;
+  letter-spacing: 0.08em;
+}
+.popover__subtitle {
+  margin: 12px 0 6px;
+  font: 500 11px 'Cinzel', serif;
+  letter-spacing: 0.1em;
+}
+.popover__close {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  padding: 0;
+  font: 18px/1 'Old Standard TT', Georgia, serif;
+  color: var(--plate-ink);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform var(--plate-ms) var(--ease-spring), opacity var(--plate-ms) var(--ease-spring);
+}
+.popover__close:hover { border-color: var(--plate-rule); transform: translateY(-1px); }
+.popover__close:active { transform: translateY(1px); opacity: 0.8; }
+.popover__close:focus-visible { outline: 2px solid var(--plate-ink); outline-offset: 1px; }
+
+.layers { list-style: none; margin: 0; padding: 0; }
+.layers__item + .layers__item { margin-top: 4px; }
+.layers__label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0;
+  cursor: pointer;
+}
+.layers__box {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--plate-ink);
+  cursor: pointer;
+  transition: transform var(--plate-ms) var(--ease-spring);
+}
+.layers__label:hover .layers__box { transform: scale(1.1); }
+.layers__box:active { transform: scale(0.92); }
+.layers__box:focus-visible { outline: 2px solid var(--plate-ink); outline-offset: 2px; }
+
+.help__list { margin: 0; padding-left: 18px; }
+.help__item + .help__item { margin-top: 6px; }
+.help__keys { margin: 0; }
+.help__key { display: flex; gap: 10px; }
+.help__kbd { flex: none; width: 74px; font-style: italic; }
+.help__meaning { margin: 0; }
+.help__about { margin-top: 14px; padding: 5px 12px; font-size: 12px; }
+
+.about__intro { margin: 0; }
+.about__credits { margin: 0; padding-left: 18px; }
+.about__credit + .about__credit { margin-top: 5px; }
+.about__back { margin: 14px 0 0; font-style: italic; }
+
+/* ---- Catalogue drawer ------------------------------------------------------------------- */
+
+.catalogue {
+  position: fixed;
+  z-index: 1;
+  top: 124px;
+  bottom: 24px;
+  left: 24px;
+  width: 250px;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 14px 16px 16px;
+  font-size: 14px;
+  opacity: 0;
+  transform: translateX(calc(-100% - 40px));
+  transition: transform calc(var(--plate-ms) * 2) var(--ease-spring), opacity calc(var(--plate-ms) * 2) var(--ease-spring);
+}
+.catalogue--open { opacity: 1; transform: translateX(0); }
+.catalogue__hint { margin: 0 0 4px; font-style: italic; font-size: 13px; }
+.catalogue__group {
+  margin: 12px 0 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--plate-rule);
+  font: 500 11px 'Cinzel', serif;
+  letter-spacing: 0.1em;
+}
+.catalogue__list { list-style: none; margin: 0; padding: 0; }
+.catalogue__item { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.catalogue__body {
+  padding: 2px 4px;
+  margin-left: -4px;
+  font: 14px 'Old Standard TT', Georgia, serif;
+  color: var(--plate-ink);
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform var(--plate-ms) var(--ease-spring), opacity var(--plate-ms) var(--ease-spring);
+}
+.catalogue__body:hover { border-color: var(--plate-rule); transform: translateX(2px); }
+.catalogue__body:active { transform: translateX(1px); opacity: 0.75; }
+.catalogue__body:focus-visible { outline: 2px solid var(--plate-ink); outline-offset: 1px; }
+.catalogue__note { font-size: 12px; font-style: italic; opacity: 0.8; }
+.catalogue__note[hidden] { display: none; }

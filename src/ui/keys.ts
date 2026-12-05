@@ -28,7 +28,9 @@ export function createKeys(): Keys {
   const bindings: Binding[] = [];
   document.addEventListener('keydown', (event) => {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (isTyping(event.target)) return;
+    // Fields keep their keys, except Escape (a checkbox in a popover still closes it;
+    // the date field handles its own Escape first and prevents it).
+    if (isTyping(event.target) && event.key !== 'Escape') return;
     const key = normal(event.key);
     for (const b of bindings) {
       if (!b.keys.has(key)) continue;
