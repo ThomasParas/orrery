@@ -378,3 +378,26 @@ They were chosen so Earth sits at 10, Neptune at about 55, and Pluto at most abo
   the call), but the embedded browser pane never settles the promise and headless Chrome
   has no fullscreen. The label switches on `fullscreenchange`; the button hides itself
   when `document.fullscreenEnabled` is false. Worth a check in a desktop browser.
+
+## Labels (Plan 4, Task 5)
+
+- **Rules are pure and tested** (`label-rules.ts`): Sun and planets rank 3, dwarfs,
+  minor planets and comets 2, moons 1, the selected body 10. "Camera distance" is the
+  distance from the camera to the point it orbits (`controls.target`: the followed body,
+  or the Sun), so following a planet counts as a close view; beyond 60 only rank 3 shows.
+  Moons need their parent drawn with a radius over 12 px.
+- **The Sun ranks 3.5**, so its name beats Mercury's on a tie (ties otherwise break by
+  id, and "mercury" < "sun" left the Sun nameless in the wide view).
+- **The Sun's disc is an obstacle** in the layout: no name is written across it. In the
+  wide view this drops Mercury's and Venus's names, which sat on the disc.
+- **Occlusion:** a body whose screen centre lies inside a nearer disc (Io behind
+  Jupiter, a planet behind the Sun) gets no name. O(n²) over 33 bodies, cheap.
+- Labels sit right of the drawn disc's edge (projected radius + the layout's 8 px).
+  Widths are measured once and again after `document.fonts.ready`; per frame only
+  `transform` (skipped when unchanged) and a class toggle for the opacity fade.
+- The layer is inserted straight after the canvas, so every plate sits on top of it, and
+  is `aria-hidden` (the catalogue lists the bodies for assistive technology).
+- A small paper halo (`text-shadow`) keeps names legible over orbit lines.
+- **Cost:** `labels.update` 0.007 ms per call (300 calls, headless Chrome on the M1 Max
+  GPU via Metal); the built-in browser pane throttles rAF to ~2 fps when not on screen,
+  so timing there is meaningless.

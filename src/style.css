@@ -401,3 +401,29 @@ html, body {
 .catalogue__body:focus-visible { outline: 2px solid var(--plate-ink); outline-offset: 1px; }
 .catalogue__note { font-size: 12px; font-style: italic; opacity: 0.8; }
 .catalogue__note[hidden] { display: none; }
+
+/* ---- Labels ------------------------------------------------------------------------------ */
+
+.labels {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.labels[hidden] { display: none; }
+.label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+  font: italic 13px/1.2 'Old Standard TT', Georgia, serif;
+  color: var(--plate-ink);
+  /* A paper halo keeps the name legible over orbit lines and hatching. */
+  text-shadow: 0 0 2px var(--plate-paper), 0 0 3px var(--plate-paper), 0 0 4px var(--plate-paper);
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity calc(var(--plate-ms) * 1.25) var(--ease-spring);
+}
+.label--shown { opacity: 1; }
+.label--star,
+.label--planet { font-variant: small-caps; letter-spacing: 0.02em; }

@@ -20,6 +20,7 @@ import { computeSystem } from './sim/system';
 import { mountCatalogue } from './ui/catalogue';
 import { createKeys } from './ui/keys';
 import { createLayerControl } from './ui/layer-control';
+import { mountLabels } from './ui/labels';
 import { mountMenu } from './ui/menu';
 import { mountRegulator } from './ui/regulator';
 import { mountSelection } from './ui/selector';
@@ -153,6 +154,10 @@ keys.bind(['t'], switchTheme);
 const regulator = mountRegulator(document.body, clock, keys);
 const selector = mountSelection(document.body, { rig, solar, sky, camera, canvas, keys, state: () => state });
 const layers = createLayerControl({ solar, orbits, belt, sky }, localStorage);
+const labels = mountLabels({
+  solar, camera, canvas, rig, layers,
+  selectedId: () => (selector.selection.kind === 'body' ? selector.selection.id : null),
+});
 const catalogue = mountCatalogue(document.body, { keys, select: (id) => selector.selectBody(id) });
 const menu = mountMenu(document.body, {
   keys,
@@ -175,7 +180,7 @@ if (params.has('tune')) {
 }
 
 if (import.meta.env.DEV) {
-  (window as unknown as { __orrery: unknown }).__orrery = { clock, regulator, selector, layers, catalogue, menu, solar, orbits, ring, sky, belt, rig, finish, renderer, camera, controls: rig.controls, computeSystem };
+  (window as unknown as { __orrery: unknown }).__orrery = { clock, regulator, selector, layers, labels, catalogue, menu, solar, orbits, ring, sky, belt, rig, finish, renderer, camera, controls: rig.controls, computeSystem };
 }
 
 // ---- Frame loop ----------------------------------------------------------------------
@@ -208,6 +213,7 @@ renderer.setAnimationLoop((now) => {
   }
 
   rig.update(dtSeconds);
+  labels.update();
   regulator.update();
   selector.update();
   catalogue.update(state);
