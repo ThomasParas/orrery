@@ -38,3 +38,18 @@ IAU north is about 82° away, that the opposite (right-hand) pole is beyond 90°
 the spin angle decreases. The renderer should spin bodies by `spinDeg` about `north`,
 which handles retrograde rotation without special cases; this matches the negative
 `rotationHours` in `bodies.ts`.
+
+## Body catalogue judgment calls (Plan 2, Task 9)
+
+- **Comet windows**, in years either side of each SBDB elements epoch:
+  - Halley 250, Hale–Bopp 300, Swift–Tuttle 200 (long periods, weakly perturbed)
+  - Tempel–Tuttle 100
+  - Encke 60 (short period, strongly perturbed by Jupiter)
+  - These are hand-chosen for a decorative level of accuracy.
+- **Minor moons** (Phobos, Deimos, Rhea, Titan, Iapetus, Titania, Oberon, Triton,
+  Charon) run on circular orbits seeded from Horizons states at J2000. They're accurate
+  near 2000, and their phase drifts slowly far from it, because nodal precession isn't
+  modelled.
+- **Ceres, Pallas, Juno and Vesta** are kind `minor` and appear under "The Minor
+  Planets", in keeping with Victorian usage.
+- **Body copy** is drafted in period voice and awaits Thomas's review.
