@@ -27,7 +27,8 @@ const ELEMENTS = sbdb.bodies as Record<string, OrbitalElements & { epochJd: numb
 const MOON_STATES = states.moons as Record<string, StateVector>;
 const SPIN_BODIES = new Set<HelioBody>(['Sun', 'Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto', 'Moon']);
 
-const CIRCULAR = new Map<string, CircularMoon>(
+/** Circular-orbit moons by id, seeded from their J2000 states (also used to draw their orbits). */
+export const CIRCULAR = new Map<string, CircularMoon>(
   BODIES.flatMap((b): [string, CircularMoon][] => {
     if (b.source.kind !== 'circular') return [];
     const s = MOON_STATES[b.source.key];

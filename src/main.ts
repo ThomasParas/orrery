@@ -5,6 +5,7 @@ import './style.css';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mixPalette, type Palette } from './render/palette';
+import { createOrbits } from './render/orbits';
 import { createPaper } from './render/paper';
 import { createSolarSystem } from './render/solar-system';
 import { paletteFor, readTheme, toggleLabel, toggled, writeTheme, type Theme } from './render/theme';
@@ -42,6 +43,8 @@ scene.add(createPaper(shared));
 
 const solar = createSolarSystem(shared);
 scene.add(solar.group);
+const orbits = createOrbits(shared, solar);
+scene.add(orbits.group);
 
 // ---- Clock ---------------------------------------------------------------------------
 
@@ -74,6 +77,9 @@ const followDelta = new THREE.Vector3();
 
 let state = computeSystem(clock.ut);
 solar.update(state, camera);
+const tBuild = performance.now();
+orbits.update(state);
+if (import.meta.env.DEV) console.info(`orbit paths built in ${(performance.now() - tBuild).toFixed(1)} ms`);
 
 const focusParam = params.get('focus');
 const focused = focusParam ? solar.bodies.get(focusParam) : undefined;
@@ -115,6 +121,7 @@ function resize(): void {
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
   setViewport(shared, renderer);
+  orbits.setResolution(width, height);
 }
 window.addEventListener('resize', resize);
 resize();
@@ -168,7 +175,7 @@ if (params.has('tune')) {
 }
 
 if (import.meta.env.DEV) {
-  (window as unknown as { __orrery: unknown }).__orrery = { clock, solar, camera, controls, computeSystem };
+  (window as unknown as { __orrery: unknown }).__orrery = { clock, solar, orbits, camera, controls, computeSystem };
 }
 
 // ---- Frame loop ----------------------------------------------------------------------
@@ -192,6 +199,7 @@ renderer.setAnimationLoop((now) => {
   clock.tick(dtSeconds, Date.now());
   state = computeSystem(clock.ut);
   solar.update(state, camera);
+  orbits.update(state);
   if (import.meta.env.DEV && simFrames < 120) {
     simMs += performance.now() - t0;
     if (++simFrames === 120) console.info(`computeSystem + update: ${(simMs / 120).toFixed(2)} ms per frame (120-frame mean)`);

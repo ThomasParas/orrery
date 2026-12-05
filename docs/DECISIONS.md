@@ -143,3 +143,32 @@ They were chosen so Earth sits at 10, Neptune at about 55, and Pluto at most abo
   paused, `stoppedAt` set); a paused clock sitting on a bound does not report hitting it.
 - **Spin for the renderer:** rotate by `spinDeg` about `north` only. `rotationHours` (negative
   for retrograde rotators) is for the info card's text and must not also be applied.
+
+## Orbit lines (Plan 3, Task 6)
+
+- **Theme colour comes from the shared uniforms, not CPU vertex colours.** There's no
+  `setPalette`. `LineMaterial` is patched in `onBeforeCompile`: the vertex colour's r is
+  the lighten-toward-paper amount (5–15 %, fixed-seed value noise of arc length) and g
+  is the fade alpha. The fragment computes `mix(uInk, uPaper, r)` and multiplies alpha
+  by g. Theme fades reach the lines with no per-frame work. The patch also drops
+  `tonemapping_fragment` and `colorspace_fragment`, because palette values are raw
+  sRGB everywhere else.
+- **Rebuild cadence.** The plan said to rebuild when `|ut − builtAt| > period / 8`. At
+  10 yr/s that rebuilds Mercury's 256-sample path every frame. Planet and dwarf paths
+  now rebuild after `max(period / 8, 10 years)`, and moon paths after
+  `max(period / 8, 1 year)`. At most one stale path is rebuilt per frame. Measured
+  drift from the body to its path stays under 0.1 drawn radii at 1600, 2026 and 2600,
+  and after 40 simulated years at 10 yr/s (worst: the Moon, 0.093, from nodal and
+  apsidal precession between yearly rebuilds). The first build of all paths takes
+  27 ms.
+- Kepler paths (minor planets, comets) are fixed. Cut comet paths are a `Group` of
+  `Line2` segments, and boundary points are found by bisection on the eccentric
+  anomaly, so the fade reaches exactly 0 at 1.05 × the ring.
+- Pluto (a dwarf) uses the planets' 0.85 opacity.
+- Orbits draw at renderOrder 2, after the bodies, with `depthWrite: false`. The bodies'
+  depth prepass hides the parts behind them.
+- `src/sim/system.ts` now exports `CIRCULAR` (the circular-moon seeds), so moon orbits
+  use the same data as the moons.
+- `moonOrbitPath(offsetAt, periodDays, t, parentRadiusKm, samples)` takes the parent's
+  radius, which `moonOffset` needs. The Moon and the Galilean moons pass UT to
+  `offsetAt`; circular moons pass TT.
