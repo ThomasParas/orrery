@@ -2,6 +2,22 @@
   --plate-paper: #efe4cc;
   --plate-ink: #2b2118;
   --ease-spring: cubic-bezier(0.23, 1, 0.32, 1);
+  --plate-rule: color-mix(in srgb, var(--plate-ink) 50%, transparent);
+  --plate-faint: color-mix(in srgb, var(--plate-ink) 12%, transparent);
+  --plate-gap: 3px;
+  --plate-ms: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --plate-ms: 0ms; }
+}
+
+/* Plate furniture: a solid paper ground with a ruled border, so it reads on top of the
+   ring's glyphs and the orbit lines that pass beneath it. */
+.plate {
+  background: var(--plate-paper);
+  border: 1px solid var(--plate-ink);
+  box-shadow: 0 0 0 var(--plate-gap) var(--plate-paper), 0 0 0 calc(var(--plate-gap) + 1px) var(--plate-rule);
 }
 
 html, body {
@@ -27,10 +43,7 @@ html, body {
   top: 20px;
   left: 24px;
   padding: 10px 18px;
-  border: 1px solid var(--plate-ink);
-  outline: 1px solid var(--plate-ink);
-  outline-offset: 3px;
-  pointer-events: none;
+  box-shadow: 0 0 0 var(--plate-gap) var(--plate-paper), 0 0 0 calc(var(--plate-gap) + 1px) var(--plate-ink);
 }
 .cartouche__title {
   margin: 0;
@@ -45,34 +58,27 @@ html, body {
   font-size: 14px;
 }
 
-.plate-button {
+#theme-toggle {
   position: fixed;
   top: 24px;
   right: 24px;
+}
+
+.plate-button {
   padding: 8px 14px;
   font: 500 13px 'Cinzel', serif;
   letter-spacing: 0.08em;
   color: var(--plate-ink);
-  background: transparent;
+  background: var(--plate-paper);
   border: 1px solid var(--plate-ink);
   cursor: pointer;
-  transition: transform 160ms var(--ease-spring), opacity 160ms var(--ease-spring);
+  transition: transform var(--plate-ms) var(--ease-spring), opacity var(--plate-ms) var(--ease-spring);
 }
 .plate-button:hover { transform: translateY(-1px); }
 .plate-button:active { transform: translateY(1px); opacity: 0.8; }
 .plate-button:focus-visible { outline: 2px solid var(--plate-ink); outline-offset: 3px; }
+.plate-button[aria-pressed='true'] { color: var(--plate-paper); background: var(--plate-ink); }
 
-.hint {
-  position: fixed;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  margin: 0;
-  font-style: italic;
-  font-size: 13px;
-  opacity: 0.75;
-  pointer-events: none;
-}
 
 .no-webgl {
   position: fixed;
@@ -83,4 +89,84 @@ html, body {
   font-style: italic;
   text-align: center;
   padding: 24px;
+}
+
+/* ---- Time regulator ------------------------------------------------------------------ */
+
+.regulator {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  padding: 8px 16px 6px;
+  text-align: center;
+  max-width: calc(100vw - 48px);
+  box-sizing: border-box;
+}
+.regulator__row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.regulator__date,
+.regulator__input {
+  font: italic 17px 'Old Standard TT', Georgia, serif;
+  color: var(--plate-ink);
+  min-width: 22em;
+  padding: 3px 6px;
+  text-align: center;
+}
+.regulator__date {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dotted var(--plate-rule);
+  cursor: text;
+  transition: transform var(--plate-ms) var(--ease-spring), opacity var(--plate-ms) var(--ease-spring);
+}
+.regulator__date:hover { transform: translateY(-1px); }
+.regulator__date:active { transform: translateY(1px); opacity: 0.8; }
+.regulator__date:focus-visible { outline: 2px solid var(--plate-ink); outline-offset: 3px; }
+.regulator__input {
+  background: var(--plate-paper);
+  border: 1px solid var(--plate-ink);
+  box-sizing: border-box;
+}
+.regulator__input:focus-visible { outline: 2px solid var(--plate-ink); outline-offset: 2px; }
+.regulator__now { padding: 4px 12px; }
+.regulator__message {
+  margin: 4px auto 0;
+  max-width: 44em;
+  font-size: 13px;
+  font-style: italic;
+}
+.regulator__message:empty { display: none; }
+.regulator__presets {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 6px;
+  white-space: nowrap;
+}
+.regulator__arrow { font-size: 11px; opacity: 0.7; padding: 0 4px; }
+.regulator__speed {
+  font: 13px 'Old Standard TT', Georgia, serif;
+  color: var(--plate-ink);
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 2px 6px;
+  cursor: pointer;
+  transition: transform var(--plate-ms) var(--ease-spring), opacity var(--plate-ms) var(--ease-spring);
+}
+.regulator__speed:hover { border-color: var(--plate-rule); transform: translateY(-1px); }
+.regulator__speed:active { transform: translateY(1px); opacity: 0.8; }
+.regulator__speed:focus-visible { outline: 2px solid var(--plate-ink); outline-offset: 1px; }
+.regulator__speed[aria-pressed='true'] { color: var(--plate-paper); background: var(--plate-ink); border-color: var(--plate-ink); }
+.regulator__speed--pause { font-size: 10px; letter-spacing: -0.1em; padding: 4px 9px; }
+.regulator__rate {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-style: italic;
+  opacity: 0.85;
 }

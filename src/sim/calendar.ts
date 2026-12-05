@@ -106,7 +106,7 @@ export function formatDate(c: CalendarDate): string {
 }
 
 const FORMAT_HELP = 'Write a date like "14 Oct 1066", "1066-10-14", "October 14, 1066" or "44 BC".';
-const RANGE_ERROR = 'The orrery runs from 3000 BC to AD 3000.';
+export const RANGE_ERROR = 'The orrery runs from 3000 BC to AD 3000.';
 
 function monthFromName(name: string): number | null {
   const key = name.toLowerCase();
@@ -115,7 +115,8 @@ function monthFromName(name: string): number | null {
   return key.length >= 3 && index >= 0 ? index + 1 : null;
 }
 
-export function parseDate(input: string): ParseResult {
+/** Parse a typed date without the range check (the regulator clamps out-of-range years). */
+export function parseCalendarDate(input: string): ParseResult {
   let text = input.replace(/·/g, ' ').replace(/\s+/g, ' ').trim();
   if (!text) return { ok: false, error: FORMAT_HELP };
 
@@ -178,7 +179,13 @@ export function parseDate(input: string): ParseResult {
     }
     return { ok: false, error: FORMAT_HELP };
   }
-  const ut = utFromCalendar(date);
-  if (ut < MIN_UT || ut > MAX_UT) return { ok: false, error: RANGE_ERROR };
   return { ok: true, date };
+}
+
+export function parseDate(input: string): ParseResult {
+  const parsed = parseCalendarDate(input);
+  if (!parsed.ok) return parsed;
+  const ut = utFromCalendar(parsed.date);
+  if (ut < MIN_UT || ut > MAX_UT) return { ok: false, error: RANGE_ERROR };
+  return parsed;
 }

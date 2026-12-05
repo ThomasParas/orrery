@@ -17,6 +17,8 @@ import { applyPalette, createSharedUniforms, setViewport } from './render/unifor
 import { parseDate, utFromCalendar } from './sim/calendar';
 import { Clock } from './sim/clock';
 import { computeSystem } from './sim/system';
+import { createKeys } from './ui/keys';
+import { mountRegulator } from './ui/regulator';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#plate');
 const toggle = document.querySelector<HTMLButtonElement>('#theme-toggle');
@@ -142,13 +144,13 @@ function switchTheme(): void {
 }
 
 toggle.addEventListener('click', switchTheme);
-window.addEventListener('keydown', (event) => {
-  if (event.key === 't' || event.key === 'T') {
-    event.preventDefault();
-    switchTheme();
-  }
-});
 showTheme(theme, false);
+
+// ---- Interface (plate furniture) ---------------------------------------------------------
+
+const keys = createKeys();
+keys.bind(['t'], switchTheme);
+const regulator = mountRegulator(document.body, clock, keys);
 
 if (params.has('tune')) {
   const { openTuningPanel } = await import('./tune');
@@ -160,7 +162,7 @@ if (params.has('tune')) {
 }
 
 if (import.meta.env.DEV) {
-  (window as unknown as { __orrery: unknown }).__orrery = { clock, solar, orbits, ring, sky, belt, rig, finish, renderer, camera, controls: rig.controls, computeSystem };
+  (window as unknown as { __orrery: unknown }).__orrery = { clock, regulator, solar, orbits, ring, sky, belt, rig, finish, renderer, camera, controls: rig.controls, computeSystem };
 }
 
 // ---- Frame loop ----------------------------------------------------------------------
@@ -192,6 +194,7 @@ renderer.setAnimationLoop((now) => {
   }
 
   rig.update(dtSeconds);
+  regulator.update();
   sky.update(camera);
   solar.sun.face(camera);
   renderer.render(scene, camera);

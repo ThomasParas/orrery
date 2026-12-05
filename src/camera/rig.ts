@@ -353,7 +353,8 @@ export function createRig(
 
   // ---- Keys: arrows orbit, H and Escape go home -----------------------------------------
   window.addEventListener('keydown', (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    // The interface's key handler (on document) runs first and prevents what it handles.
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
     const el = e.target as HTMLElement | null;
     if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return;
     if (e.key === 'h' || e.key === 'H' || e.key === 'Escape') {

@@ -291,3 +291,27 @@ They were chosen so Earth sits at 10, Neptune at about 55, and Pluto at most abo
   (`focus=earth&dist=1.8`).
 - Seen in the screenshots, for Plan 4: in close views the zodiac glyphs and orbit lines
   near the ring pass under the title cartouche and theme toggle.
+
+## Time regulator (Plan 4, Task 2)
+
+- **Out-of-range dates clamp in the regulator, not the parser.** `calendar.ts` now
+  exports `parseCalendarDate` (no range check) and `parseDate` wraps it with the range
+  check, unchanged for every other caller. `resolveDateInput` (pure, tested) jumps a
+  year beyond either bound to that bound and returns the clamp message.
+- **Space resumes what last ran.** The regulator remembers the last non-zero preset, or
+  "real time" (Now mode and the plain real-time pace after a typed jump both count as
+  real time). Pausing Now mode and pressing space again runs on at real-time pace from
+  the paused moment; it does not leap to the present (that is what Now and `N` are for).
+  This needed one small clock method, `Clock.runRealTime()` (tested).
+- **Keys.** `src/ui/keys.ts` owns one `keydown` listener on `document`, which fires
+  before the rig's listener on `window`. A handled key is `preventDefault`ed, and the
+  rig now skips prevented events. The theme's `T` moved there too (it used to fire while
+  typing in a field). Space on a focused speed button only toggles pause: the prevented
+  keydown stops the button's own click.
+- The `◀◀` / `▶▶` at either end of the presets are decorative (aria-hidden), as drawn in
+  the spec; `[` and `]` step the speed.
+- A parse error keeps the field open with the typed text selected and the clock
+  untouched; Escape or blur cancels. The clamp message stays 8 s.
+- Plate furniture now has a solid paper ground and a double rule (`.plate`: 1 px ink
+  border, 3 px paper gap, 1 px rule as box-shadows) so ring glyphs and orbit lines
+  never show through it.

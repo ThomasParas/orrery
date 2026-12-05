@@ -72,6 +72,14 @@ export class Clock {
     this.ut = Math.min(MAX_UT, Math.max(MIN_UT, ut));
   }
 
+  /** Run at real-time pace from where the clock stands (not Now mode: no jump to the present). */
+  runRealTime(): void {
+    this.isNow = false;
+    this.speedIndex = null;
+    this.rate = REAL_TIME_RATE;
+    this.stoppedAt = null;
+  }
+
   goNow(nowMs: number): void {
     this.isNow = true;
     this.speedIndex = null;

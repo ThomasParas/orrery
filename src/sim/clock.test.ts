@@ -95,6 +95,19 @@ describe('Clock', () => {
     expect(clock.ut).toBe(MAX_UT);
   });
 
+  it('resumes real-time pace where it stands with runRealTime (the space bar after a pause)', () => {
+    const clock = new Clock(NOW);
+    clock.setSpeedIndex(0);
+    const ut = clock.ut;
+    clock.runRealTime();
+    expect(clock.isNow).toBe(false);
+    expect(clock.speedIndex).toBe(null);
+    expect(clock.rate).toBe(REAL_TIME_RATE);
+    expect(clock.ut).toBe(ut);
+    clock.tick(0.2, NOW + 999_999);
+    expect(clock.ut).toBeCloseTo(ut + 0.2 * REAL_TIME_RATE, 12);
+  });
+
   it('returns to the present with goNow', () => {
     const clock = new Clock(NOW);
     clock.setSpeedIndex(5);
