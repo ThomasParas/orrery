@@ -262,3 +262,32 @@ They were chosen so Earth sits at 10, Neptune at about 55, and Pluto at most abo
   overview). Phobos reaches 0.066 with `near` 0.002 and no clipping.
 - A followed comet that leaves its window releases the follow in place.
 - Arrow keys: ←/→ change azimuth, ↑ raises the camera, ↓ lowers it, 5° per press.
+
+## Final paper pass, tuning, performance (Plan 3, Task 11)
+
+- **One blend for both plates.** `finish.ts` blends `out = src.rgb + dst × src.a`
+  (`CustomBlending`, `OneFactor` / `SrcAlphaFactor`): alpha is the multiply, rgb the add.
+  Parchment: `col *= 0.94 + 0.06 grain` (the plan's `0.96 + 0.06` can exceed 1, and
+  fragment outputs are clamped, so the range was shifted to stay a pure darkening).
+  Night: `+ 0.02 × uInk` on ~7 % of CSS pixels, weighted by a slow cloud. Grain =
+  0.55 per-pixel tooth (at 1.5 cells per CSS px) + 0.45 fbm cloud, fixed to the screen.
+  `finish.strength` (a uniform, 0–1) can turn it off. Checked on full-resolution crops of
+  Saturn: line work keeps its contrast.
+- **Tuning by eye: no constant changed.** Line spacing 5 px / width 1.6 px,
+  `DISTANCE_K` 10, radius power 0.4, orbit opacities (0.85 / 0.55 / 0.5 / 0.6) and the
+  star sizes all read well in the wide, Jupiter, Saturn and Earth views in both themes.
+  The wide view is neither cramped nor sparse at the measured home distance (187).
+- **Performance** (built-in browser pane, 1280×800, every element on, 10 yr/s, rAF
+  deltas over 5 s): DPR 1 wide view: mean 16.67 ms, p95 20.8, max 24.0 (300 frames).
+  Forcing `renderer.setPixelRatio(2)` (2560×1600 buffer): wide view mean 16.66 ms,
+  p95 20.3; following Saturn mean 16.64 ms, p95 20.9. Vsync-bound at 60 fps; no
+  fallback (fewer belt points, coarser moon spheres) was needed.
+  `computeSystem` + scene update: 0.32 ms per frame. The first 5 s after load include
+  one ~380 ms frame (shader compilation and first orbit-path build).
+- **`?dist=<diagram units>`** (with `focus=`) sets the starting follow distance. The
+  Earth–Moon screenshot needs ~1.8; the default radius × 6 frames Earth alone.
+- Plan 3 screenshot set (`date=2026-12-05`): `wide-parchment`, `wide-night`,
+  `jupiter-parchment`, `jupiter-night`, `saturn-parchment`, `earth-moon-night`
+  (`focus=earth&dist=1.8`).
+- Seen in the screenshots, for Plan 4: in close views the zodiac glyphs and orbit lines
+  near the ring pass under the title cartouche and theme toggle.

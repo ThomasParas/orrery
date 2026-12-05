@@ -31,8 +31,8 @@ export interface Rig {
   /** Current distance that frames the ring from the home direction, and the zoom-out limit. */
   readonly homeDistance: number;
   readonly maxDistance: number;
-  /** Glide to a body (1.1 s, or a cut under reduced motion / `cut`), then follow it. */
-  flyTo(view: BodyView, opts?: { cut?: boolean }): void;
+  /** Glide to a body (1.1 s, or a cut under reduced motion / `cut`), then follow it from `distance` (default radius × 6). */
+  flyTo(view: BodyView, opts?: { cut?: boolean; distance?: number }): void;
   /** Follow a body from the current offset, catching up with damping (no glide). */
   follow(view: BodyView): void;
   /** Stop following; the camera stays where it is. */
@@ -284,7 +284,7 @@ export function createRig(
     flyTo(view, opts = {}) {
       offset.subVectors(camera.position, controls.target);
       atHome = false;
-      glide(() => view.object.position, offset.clone(), view.radius * 6, view, opts.cut ?? false);
+      glide(() => view.object.position, offset.clone(), opts.distance ?? view.radius * 6, view, opts.cut ?? false);
     },
     follow(view) {
       animation = null;

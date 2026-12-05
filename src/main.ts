@@ -7,6 +7,7 @@ import { mixPalette, type Palette } from './render/palette';
 import { createRig } from './camera/rig';
 import { createAsteroidBelt } from './render/asteroid-belt';
 import { createEclipticRing } from './render/ecliptic-ring';
+import { createFinish } from './render/finish';
 import { createOrbits } from './render/orbits';
 import { createPaper } from './render/paper';
 import { createSky } from './render/sky';
@@ -54,6 +55,8 @@ const belt = createAsteroidBelt(shared);
 scene.add(belt.points);
 const sky = createSky(shared);
 scene.add(sky.group);
+const finish = createFinish(shared);
+scene.add(finish.mesh);
 
 // ---- Clock ---------------------------------------------------------------------------
 
@@ -101,7 +104,11 @@ if (import.meta.env.DEV) console.info(`home distance ${rig.homeDistance}, max di
 
 const focusParam = params.get('focus');
 const focused = focusParam ? solar.bodies.get(focusParam) : undefined;
-if (focused) rig.flyTo(focused, { cut: true });
+if (focused) {
+  // `dist=` (diagram units) sets the starting distance, for screenshots that need a wider frame.
+  const dist = Number(params.get('dist'));
+  rig.flyTo(focused, { cut: true, distance: dist > focused.radius * 2.2 ? dist : undefined });
+}
 else if (focusParam) console.warn(`Ignoring ?focus=${focusParam}: no such body`);
 
 // ---- Theme ---------------------------------------------------------------------------
@@ -153,7 +160,7 @@ if (params.has('tune')) {
 }
 
 if (import.meta.env.DEV) {
-  (window as unknown as { __orrery: unknown }).__orrery = { clock, solar, orbits, ring, sky, belt, rig, camera, controls: rig.controls, computeSystem };
+  (window as unknown as { __orrery: unknown }).__orrery = { clock, solar, orbits, ring, sky, belt, rig, finish, renderer, camera, controls: rig.controls, computeSystem };
 }
 
 // ---- Frame loop ----------------------------------------------------------------------
