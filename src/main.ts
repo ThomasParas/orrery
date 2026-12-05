@@ -4,13 +4,14 @@ import '@fontsource/cinzel/500.css';
 import './style.css';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createEngravedBody } from './render/engraved-body';
-import { createEngravedSun } from './render/engraved-sun';
 import { mixPalette, type Palette } from './render/palette';
 import { createPaper } from './render/paper';
-import { loadBodyTexture } from './render/textures';
+import { createSolarSystem } from './render/solar-system';
 import { paletteFor, readTheme, toggleLabel, toggled, writeTheme, type Theme } from './render/theme';
 import { applyPalette, createSharedUniforms, setViewport } from './render/uniforms';
+import { parseDate, utFromCalendar } from './sim/calendar';
+import { Clock } from './sim/clock';
+import { computeSystem } from './sim/system';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#plate');
 const toggle = document.querySelector<HTMLButtonElement>('#theme-toggle');
@@ -29,54 +30,80 @@ const pinnedTheme = params.get('theme');
 let theme: Theme = pinnedTheme === 'parchment' || pinnedTheme === 'night' ? pinnedTheme : readTheme(localStorage);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
+// ---- Scene -------------------------------------------------------------------------
+
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 1000);
+const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 4000);
 
 const shared = createSharedUniforms(paletteFor(theme));
 scene.add(createPaper(shared));
 
-const sun = createEngravedSun(shared, 3.2);
-scene.add(sun.mesh);
+const solar = createSolarSystem(shared);
+scene.add(solar.group);
 
-const jupiter = createEngravedBody(shared, { radius: 1.2, tint: '#c9935a', bands: 0.35 });
-jupiter.group.position.set(8, 0, 0);
-jupiter.setAxis(new THREE.Vector3(0, 1, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), THREE.MathUtils.degToRad(3)));
-jupiter.setSunPosition(new THREE.Vector3(0, 0, 0));
-void loadBodyTexture('jupiter').then(jupiter.setMap);
-scene.add(jupiter.group);
+// ---- Clock ---------------------------------------------------------------------------
 
-const moon = createEngravedBody(shared, { radius: 0.2, tint: '#a39e93', bands: 0 });
-moon.group.position.set(8.6, 0.25, 2.4);
-void loadBodyTexture('moon').then(moon.setMap);
-scene.add(moon.group);
+const clock = new Clock(Date.now());
+const dateParam = params.get('date');
+if (dateParam) {
+  const parsed = parseDate(dateParam);
+  if (parsed.ok) {
+    clock.jumpTo(utFromCalendar(parsed.date));
+    clock.setSpeedIndex(0);
+  } else {
+    console.warn(`Ignoring ?date=${dateParam}: ${parsed.error}`);
+  }
+}
+
+// ---- Camera (interim: OrbitControls until the rig in Task 10) -----------------------
 
 const controls = new OrbitControls(camera, canvas);
-controls.target.copy(jupiter.group.position);
 controls.enableDamping = true;
 controls.zoomSpeed = 1.2;
-controls.minDistance = 1.7;
-controls.maxDistance = 60;
 controls.enablePan = false;
+controls.minDistance = 0.9 * 2.2;
+controls.maxDistance = 200;
+camera.position.set(0, 70, 150);
+controls.target.set(0, 0, 0);
 
-const VIEWS = {
-  far: new THREE.Vector3(8, 18, 40),
-  mid: new THREE.Vector3(6.2, 1.6, 5.6),
-  near: new THREE.Vector3(7.3, 0.4, 1.75),
-} as const;
-const view = params.get('view');
-const start = view === 'far' || view === 'mid' || view === 'near' ? VIEWS[view] : VIEWS.mid;
-camera.position.copy(start);
+/** Interim follow: the target and camera move with the followed body, keeping their offset. */
+let following: string | null = null;
+const followDelta = new THREE.Vector3();
+
+let state = computeSystem(clock.ut);
+solar.update(state, camera);
+
+const focusParam = params.get('focus');
+const focused = focusParam ? solar.bodies.get(focusParam) : undefined;
+if (focused) {
+  following = focused.info.id;
+  controls.minDistance = focused.radius * 2.2;
+  const p = focused.object.position;
+  controls.target.copy(p);
+  camera.position.copy(p).add(new THREE.Vector3(0, 0.35, 1).normalize().multiplyScalar(focused.radius * 6));
+} else if (focusParam) {
+  console.warn(`Ignoring ?focus=${focusParam}: no such body`);
+}
 controls.update();
 
 /** Wider field of view up close makes near views feel monumental (spec §7). */
-function updateFov(): void {
-  const d = camera.position.distanceTo(controls.target);
-  const t = THREE.MathUtils.smoothstep(Math.log(d), Math.log(controls.minDistance), Math.log(12));
+function updateFov(distance: number): void {
+  const t = THREE.MathUtils.smoothstep(Math.log(distance), Math.log(controls.minDistance), Math.log(40));
   const fov = THREE.MathUtils.lerp(55, 35, t);
   if (Math.abs(camera.fov - fov) > 0.01) {
     camera.fov = fov;
+    camera.updateProjectionMatrix();
+  }
+}
+
+/** Near plane follows the zoom so close views never clip; only re-project on a real change. */
+function updateClipPlanes(distance: number): void {
+  const near = THREE.MathUtils.clamp(distance * 0.01, 0.002, 1);
+  if (Math.abs(near - camera.near) > camera.near * 0.1) {
+    camera.near = near;
+    camera.far = 4000;
     camera.updateProjectionMatrix();
   }
 }
@@ -91,6 +118,8 @@ function resize(): void {
 }
 window.addEventListener('resize', resize);
 resize();
+
+// ---- Theme ---------------------------------------------------------------------------
 
 function setPageColours(p: Palette): void {
   const css = (c: readonly number[]) => `rgb(${c.map((v) => Math.round(v * 255)).join(' ')})`;
@@ -131,13 +160,25 @@ showTheme(theme, false);
 
 if (params.has('tune')) {
   const { openTuningPanel } = await import('./tune');
-  openTuningPanel(shared, { jupiter, moon });
+  const tunable = ['jupiter', 'saturn', 'earth', 'moon'].flatMap((id) => {
+    const body = solar.bodies.get(id)?.engraved;
+    return body ? [[id, body] as const] : [];
+  });
+  openTuningPanel(shared, Object.fromEntries(tunable));
 }
 
-const clock = new THREE.Timer();
+if (import.meta.env.DEV) {
+  (window as unknown as { __orrery: unknown }).__orrery = { clock, solar, camera, controls, computeSystem };
+}
+
+// ---- Frame loop ----------------------------------------------------------------------
+
+const timer = new THREE.Timer();
+let simMs = 0;
+let simFrames = 0;
 renderer.setAnimationLoop((now) => {
-  clock.update(now);
-  const elapsed = clock.getElapsed();
+  timer.update(now);
+  const dtSeconds = timer.getDelta();
   if (fade) {
     const t = Math.min(1, (performance.now() - fade.start) / FADE_MS);
     const p = mixPalette(fade.from, fade.to, t);
@@ -145,10 +186,29 @@ renderer.setAnimationLoop((now) => {
     setPageColours(p);
     if (t === 1) fade = null;
   }
-  jupiter.setSpin(elapsed * 0.25);
-  moon.setSpin(elapsed * 0.05);
+
+  // Simulation → scene (spec §4 per-frame data flow).
+  const t0 = performance.now();
+  clock.tick(dtSeconds, Date.now());
+  state = computeSystem(clock.ut);
+  solar.update(state, camera);
+  if (import.meta.env.DEV && simFrames < 120) {
+    simMs += performance.now() - t0;
+    if (++simFrames === 120) console.info(`computeSystem + update: ${(simMs / 120).toFixed(2)} ms per frame (120-frame mean)`);
+  }
+
+  if (following) {
+    const view = solar.bodies.get(following);
+    if (view && view.visible) {
+      followDelta.subVectors(view.object.position, controls.target);
+      controls.target.add(followDelta);
+      camera.position.add(followDelta);
+    }
+  }
   controls.update();
-  updateFov();
-  sun.face(camera);
+  const distance = camera.position.distanceTo(controls.target);
+  updateFov(distance);
+  updateClipPlanes(distance);
+  solar.sun.face(camera);
   renderer.render(scene, camera);
 });

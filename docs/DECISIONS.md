@@ -79,3 +79,29 @@ They were chosen so Earth sits at 10, Neptune at about 55, and Pluto at most abo
 - `src/render/frame.test.ts`: the plan expected `[0, 1, 0]` for sim +z, but the
   mapping `(x, z, −y)` gives `−0` in the last slot and `toEqual` tells `+0` from `−0`.
   The test now expects `[0, 1, -0]`; the mapping is unchanged.
+
+## Solar system assembly (Plan 3, Task 4)
+
+- **Prime meridians.** `setAxis(north, node)` builds the full body frame, not just the
+  shortest rotation from +Y, so textures face the right way. The node is the IAU
+  `Q = celestial pole × north`. For Earth that is undefined (its pole is the celestial
+  pole), so Earth uses `north × equinox`, the IAU's RA-90° fallback, at every date. Its
+  twist stays continuous across precession.
+- **Moons without a spin model** (the Galilean and circular moons) keep their default
+  orientation. The plan skips tidal locking.
+- **Comet tails** are out of scope for v1. Comets are small engraved bodies at their
+  drawn radius.
+- **The wash writes depth** (`polygonOffset` factor and units 2). All washes draw at
+  renderOrder 0 and all line passes at 1. Without this, a far body's lines showed
+  through a nearer body's wash (Galilean moons behind Jupiter). The engraved Sun's disc
+  also writes depth, so things behind it are hidden.
+- `SolarSystem.update(state, camera)` takes the camera, not just its position, so it
+  can turn the Sun's disc to face it. `main.ts` calls `solar.sun.face(camera)` again
+  after the controls move.
+- **Sun size.** `createEngravedSun`'s `size` is the plane's side, and the disc radius is
+  0.17 × size. The Sun therefore gets `0.9 / 0.17 ≈ 5.29`.
+- **Interim camera.** `?focus=<id>` uses a minimal follow in `main.ts`: target and camera
+  move by the body's per-frame displacement, starting 6 radii out. Task 10's rig
+  replaces it.
+- **Measured:** `computeSystem` + `solar.update` took 0.34 ms per frame (120-frame mean,
+  dev build, pane browser). The budget was 4 ms.

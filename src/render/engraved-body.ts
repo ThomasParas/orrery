@@ -183,7 +183,13 @@ export function createEngravedBody(shared: SharedUniforms, opts: EngravedBodyOpt
       vertexShader: VERTEX,
       fragmentShader: WASH_FRAGMENT,
       transparent: true,
-      depthWrite: false,
+      // The wash writes depth so bodies behind this one are hidden even where the line
+      // pass (drawn later, renderOrder 1) leaves gaps. The polygon offset keeps the
+      // misregistered wash just behind this body's own lines.
+      depthWrite: true,
+      polygonOffset: true,
+      polygonOffsetFactor: 2,
+      polygonOffsetUnits: 2,
     }),
   );
   wash.renderOrder = 0;
