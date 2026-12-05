@@ -53,3 +53,18 @@ which handles retrograde rotation without special cases; this matches the negati
 - **Ceres, Pallas, Juno and Vesta** are kind `minor` and appear under "The Minor
   Planets", in keeping with Victorian usage.
 - **Body copy** is drafted in period voice and awaits Thomas's review.
+
+## Diagram scale constants (Plan 2, Task 11)
+
+In `src/sim/scale.ts`, following spec §4:
+
+- `DISTANCE_K` = 10: diagram distance `d' = 10·√d` (d in AU).
+- `RADIUS_K` = 0.0036 with power 0.4: drawn radius `R' = 0.0036·R_km^0.4`, with a
+  minimum of 0.03 and the Sun fixed at 0.9.
+- Moon distance from its parent: `R'_parent · (1 + 0.5·√(a / R_parent))`, along the true
+  planet-centred direction. The constant 1 was enough: Phobos clears Mars without the
+  1.3 fallback the plan allowed.
+- The graduated ecliptic ring sits at radius 76.
+
+They were chosen so Earth sits at 10, Neptune at about 55, and Pluto at most about 70
+(10·√49.3 ≈ 70.2), and they're to be tuned by eye in Plan 3.
