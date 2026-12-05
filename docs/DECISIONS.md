@@ -172,3 +172,25 @@ They were chosen so Earth sits at 10, Neptune at about 55, and Pluto at most abo
 - `moonOrbitPath(offsetAt, periodDays, t, parentRadiusKm, samples)` takes the parent's
   radius, which `moonOffset` needs. The Moon and the Galilean moons pass UT to
   `offsetAt`; circular moons pass TT.
+
+## Ecliptic ring (Plan 3, Task 7)
+
+- **The zodiac signs and numerals are one atlas mesh, not `THREE.Sprite`s.** The atlas is a
+  canvas: twelve signs with U+FE0E, then 0…330, drawn white so only alpha is used. The
+  mesh is a set of camera-facing, upright, world-sized quads billboarded in the vertex
+  shader, so they scale with zoom like `sizeAttenuation`. It takes one draw call, and the
+  fragment colours them with the shared `uInk`. That meets "rebuild on palette change"
+  with no rebuild, and keeps `SpriteMaterial`'s colour-space conversion off raw palette
+  values. The atlas waits for `document.fonts.load('Old Standard TT')`. Glyphs the font
+  lacks fall back to Apple Symbols or Segoe UI Symbol. Their size is 2.4 world units
+  (≈18 CSS px from the default camera distance of ~165), and the numerals are 1.1.
+- Numerals sit at R + 2.4, 1.1° past each 30° boundary. Signs sit at R + 3.2, centred in
+  each band. Aries is centred on longitude 15°, with longitude 0 along three +X,
+  increasing toward −Z.
+- The circles use 1.2 px lines at opacity 0.9. The ticks are one `LineSegments2` at
+  1 px, opacity 0.85. Everything is at renderOrder 2.
+- `ink-line.ts` holds the theme-aware `LineMaterial`, which orbits and the ring share.
+- **For Task 10:** from the interim default camera `(0, 70, 150)` (distance ≈ 165, 35°
+  FOV), the near arc of the ring falls below the bottom edge at 1280×800. The ring
+  needs a distance of roughly 230 or more from that elevation to fit. The rig's
+  `maxDistance` and home distance should be set from a measurement.

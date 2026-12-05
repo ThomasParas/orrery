@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
-import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import type { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import sbdb from '../../data/sbdb.json';
 import type { BodyInfo, BodyKind } from '../sim/bodies';
 import { galileanMoons, helio, makeTime } from '../sim/ephemeris';
@@ -9,6 +9,7 @@ import type { OrbitalElements } from '../sim/kepler';
 import { circularMoonOffset } from '../sim/moons';
 import { CIRCULAR, type SystemState } from '../sim/system';
 import { length, sub, type Vec3 } from '../sim/vec';
+import { createInkLineMaterial } from './ink-line';
 import { keplerOrbitPath, moonOrbitPath, planetOrbitPath, type OrbitSegment } from './orbit-path';
 import type { SolarSystem } from './solar-system';
 import type { SharedUniforms } from './uniforms';
@@ -55,11 +56,7 @@ function noise1(x: number): number {
   return hash1(i) * (1 - u) + hash1(i + 1) * u;
 }
 
-/**
- * Vertex colours carry two numbers, not a colour: r is how far toward paper the ink is
- * lightened (5–15 %, by arc length), g is the fade alpha. The shader mixes the shared
- * uInk and uPaper, so theme fades reach the lines with no CPU work.
- */
+/** Vertex "colours" for the ink-line material: r lightens 5–15 % by arc length, g is the fade. */
 function encode(points: readonly Vec3[], alpha: readonly number[] | null, seed: number): { positions: number[]; colors: number[] } {
   const positions: number[] = [];
   const colors: number[] = [];
@@ -72,29 +69,6 @@ function encode(points: readonly Vec3[], alpha: readonly number[] | null, seed: 
     colors.push(lighten, alpha ? alpha[i] : 1, 0);
   }
   return { positions, colors };
-}
-
-function makeMaterial(shared: SharedUniforms, opacity: number): LineMaterial {
-  const material = new LineMaterial({
-    linewidth: LINE_WIDTH_PX,
-    worldUnits: false,
-    vertexColors: true,
-    transparent: true,
-    dashed: false,
-    opacity,
-    depthWrite: false,
-  });
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uInk = shared.uInk;
-    shader.uniforms.uPaper = shared.uPaper;
-    shader.fragmentShader = 'uniform vec3 uInk;\nuniform vec3 uPaper;\n' + shader.fragmentShader
-      .replace('#include <color_fragment>', 'diffuseColor.rgb = mix(uInk, uPaper, vColor.r);\nalpha *= vColor.g;')
-      // Palette values are used raw everywhere else; no tone mapping or colour-space change.
-      .replace('#include <tonemapping_fragment>', '')
-      .replace('#include <colorspace_fragment>', '');
-  };
-  material.customProgramCacheKey = () => 'orrery-orbit-line';
-  return material;
 }
 
 function setLine(line: Line2, points: readonly Vec3[], alpha: readonly number[] | null, seed: number): void {
@@ -135,7 +109,7 @@ export function createOrbits(shared: SharedUniforms, solar: SolarSystem): Orbits
   const materials = new Map<number, LineMaterial>();
   const materialFor = (opacity: number) => {
     let m = materials.get(opacity);
-    if (!m) materials.set(opacity, (m = makeMaterial(shared, opacity)));
+    if (!m) materials.set(opacity, (m = createInkLineMaterial(shared, { linewidth: LINE_WIDTH_PX, opacity })));
     return m;
   };
   const entries: Entry[] = [];

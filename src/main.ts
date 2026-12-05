@@ -5,6 +5,7 @@ import './style.css';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mixPalette, type Palette } from './render/palette';
+import { createEclipticRing } from './render/ecliptic-ring';
 import { createOrbits } from './render/orbits';
 import { createPaper } from './render/paper';
 import { createSolarSystem } from './render/solar-system';
@@ -45,6 +46,8 @@ const solar = createSolarSystem(shared);
 scene.add(solar.group);
 const orbits = createOrbits(shared, solar);
 scene.add(orbits.group);
+const ring = createEclipticRing(shared);
+scene.add(ring.group);
 
 // ---- Clock ---------------------------------------------------------------------------
 
@@ -122,6 +125,7 @@ function resize(): void {
   camera.updateProjectionMatrix();
   setViewport(shared, renderer);
   orbits.setResolution(width, height);
+  ring.setResolution(width, height);
 }
 window.addEventListener('resize', resize);
 resize();
@@ -175,7 +179,7 @@ if (params.has('tune')) {
 }
 
 if (import.meta.env.DEV) {
-  (window as unknown as { __orrery: unknown }).__orrery = { clock, solar, orbits, camera, controls, computeSystem };
+  (window as unknown as { __orrery: unknown }).__orrery = { clock, solar, orbits, ring, camera, controls, computeSystem };
 }
 
 // ---- Frame loop ----------------------------------------------------------------------
