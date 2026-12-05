@@ -9,3 +9,32 @@
   limit, not a bug. The bound is now **1.91°** (1.5x the measured value).
 - For reference: the near-epoch check (2026-12-05) measured 0.0013° against its 0.05°
   bound, which is unchanged. At AD 1600 the error is 8.3° (no test uses it).
+
+## Ephemeris bounds at 3000 BC (Plan 2, Task 8)
+
+Astronomy Engine (VSOP87 truncated series; Pluto by its own integration) against JPL
+Horizons DE441 at 3000 BC. The plan's bounds were 0.2° and a 1e-3 distance ratio.
+Three bodies exceed them; each gets a per-body override at 1.5x the measured error.
+The 0.2° bound still holds for every other body at 3000 BC, and nothing changed for
+AD 1000–3000.
+
+| Body @ 3000 BC | Measured angle | New angle bound | Measured distance error | New distance bound |
+|---|---|---|---|---|
+| Jupiter | 0.3028° | 0.455° | 1.79e-3 | 2.7e-3 |
+| Saturn | 0.2281° | 0.343° | 3.40e-3 | 5.1e-3 |
+| Pluto | 0.6844° | 1.03° | 4.28e-3 | 6.5e-3 |
+
+For reference, the worst errors elsewhere: 0.048° (Pluto, AD 1000), 0.044° (Pluto,
+AD 3000), and under 0.008° for every body from AD 1600 to 2026.
+
+## Spin-axis convention and the Uranus test (Plan 2, Task 8)
+
+Astronomy Engine's `RotationAxis` follows the IAU WGCCRE 2015 report: "north" is the
+pole on the north side of the invariable plane, and retrograde rotators (Venus, Uranus,
+Pluto) have a decreasing spin angle rather than a flipped pole. Uranus's IAU north is
+82.3° from the ecliptic pole. The plan's test expected more than 90° (the
+right-hand-rule pole), which contradicts that convention. The test now checks that the
+IAU north is about 82° away, that the opposite (right-hand) pole is beyond 90°, and that
+the spin angle decreases. The renderer should spin bodies by `spinDeg` about `north`,
+which handles retrograde rotation without special cases; this matches the negative
+`rotationHours` in `bodies.ts`.
