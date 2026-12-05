@@ -109,9 +109,10 @@ const FORMAT_HELP = 'Write a date like "14 Oct 1066", "1066-10-14", "October 14,
 const RANGE_ERROR = 'The orrery runs from 3000 BC to AD 3000.';
 
 function monthFromName(name: string): number | null {
-  const key = name.toLowerCase().slice(0, 3);
+  const key = name.toLowerCase();
+  if (key === 'sept') return 9;
   const index = MONTHS.findIndex((m) => m.toLowerCase().startsWith(key));
-  return name.length >= 3 && index >= 0 ? index + 1 : null;
+  return key.length >= 3 && index >= 0 ? index + 1 : null;
 }
 
 export function parseDate(input: string): ParseResult {
@@ -163,6 +164,8 @@ export function parseDate(input: string): ParseResult {
   }
 
   if (year === null || month === null) return { ok: false, error: FORMAT_HELP };
+  // A negative ISO year is already astronomical; an era on top of it is contradictory.
+  if (isoYear && era && year < 0) return { ok: false, error: FORMAT_HELP };
   if (!isoYear || era) {
     if (year === 0) return { ok: false, error: 'There is no year 0: 1 BC is followed by AD 1.' };
     if (era === 'BC') year = 1 - year;

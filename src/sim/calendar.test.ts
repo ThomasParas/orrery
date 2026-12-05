@@ -130,3 +130,14 @@ describe('formatDate', () => {
     expect(parseDate(formatDate(date))).toEqual({ ok: true, date });
   });
 });
+
+describe('parseDate edge cases (review)', () => {
+  it('refuses an era after a negative ISO year instead of flipping it twice', () => {
+    expect(parseDate('-43-03-15 BC').ok).toBe(false);
+  });
+  it('needs a real month name, not just its first three letters', () => {
+    expect(parseDate('Junk 5, 2000').ok).toBe(false);
+    expect(parseDate('Sept 2 1752')).toEqual({ ok: true, date: { year: 1752, month: 9, day: 2, hour: 0, minute: 0 } });
+    expect(parseDate('Sep 2 1752').ok).toBe(true);
+  });
+});

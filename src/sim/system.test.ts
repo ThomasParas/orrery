@@ -51,3 +51,12 @@ describe('computeSystem', () => {
     expect((performance.now() - start) / 20).toBeLessThan(8);
   });
 });
+
+describe('computeSystem far from the present (review)', () => {
+  it('stays fast at 3000 BC', () => {
+    computeSystem(-1826210);
+    const start = performance.now();
+    for (let i = 0; i < 10; i++) computeSystem(-1826210 + i * 3.7);
+    expect((performance.now() - start) / 10).toBeLessThan(8);
+  });
+});

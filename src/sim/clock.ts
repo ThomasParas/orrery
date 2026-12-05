@@ -36,6 +36,7 @@ export class Clock {
       this.ut = utFromUnixMs(nowMs);
       return;
     }
+    if (this.rate === 0) return;
     const dt = Math.min(Math.max(realSeconds, 0), MAX_FRAME_SECONDS);
     this.setUtClamped(this.ut + this.rate * dt);
   }
@@ -43,6 +44,13 @@ export class Clock {
   setSpeedIndex(index: number): void {
     const i = Math.max(-MAX_INDEX, Math.min(MAX_INDEX, Math.trunc(index)));
     this.isNow = false;
+    // At a bound, refuse to run further past it: stay paused there and say why.
+    if ((i > 0 && this.ut >= MAX_UT) || (i < 0 && this.ut <= MIN_UT)) {
+      this.speedIndex = 0;
+      this.rate = 0;
+      this.stoppedAt = i > 0 ? 'max' : 'min';
+      return;
+    }
     this.speedIndex = i;
     this.rate = i === 0 ? 0 : Math.sign(i) * SPEEDS[Math.abs(i) - 1].daysPerSecond;
     if (i !== 0) this.stoppedAt = null;

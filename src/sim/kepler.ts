@@ -47,3 +47,35 @@ export function keplerPosition(el: OrbitalElements, jdTt: number): Vec3 {
     sw * si * xp + cw * si * yp,
   );
 }
+
+/**
+ * Two-body elements from a heliocentric position (AU) and velocity (AU/day) at a TT Julian
+ * date, in the same frame. Elliptic orbits only.
+ */
+export function elementsFromState(r: Vec3, v: Vec3, jdTt: number): OrbitalElements {
+  const mu = GAUSS_K * GAUSS_K;
+  const rLen = Math.hypot(r.x, r.y, r.z);
+  const v2 = v.x * v.x + v.y * v.y + v.z * v.z;
+  const h = vec(r.y * v.z - r.z * v.y, r.z * v.x - r.x * v.z, r.x * v.y - r.y * v.x);
+  const hLen = Math.hypot(h.x, h.y, h.z);
+  const rv = r.x * v.x + r.y * v.y + r.z * v.z;
+  // Eccentricity vector: ((v² − μ/r) r − (r·v) v) / μ
+  const k1 = v2 - mu / rLen;
+  const ev = vec((k1 * r.x - rv * v.x) / mu, (k1 * r.y - rv * v.y) / mu, (k1 * r.z - rv * v.z) / mu);
+  const e = Math.hypot(ev.x, ev.y, ev.z);
+  const a = 1 / (2 / rLen - v2 / mu);
+  const i = Math.acos(Math.max(-1, Math.min(1, h.z / hLen)));
+  const node = Math.atan2(h.x, -h.y);
+  // In-plane axes: nHat toward the ascending node, mHat = ĥ × nHat.
+  const nHat = vec(Math.cos(node), Math.sin(node), 0);
+  const hx = h.x / hLen, hy = h.y / hLen, hz = h.z / hLen;
+  const mHat = vec(hy * nHat.z - hz * nHat.y, hz * nHat.x - hx * nHat.z, hx * nHat.y - hy * nHat.x);
+  const peri = Math.atan2(ev.x * mHat.x + ev.y * mHat.y + ev.z * mHat.z, ev.x * nHat.x + ev.y * nHat.y);
+  // True anomaly from the position, then eccentric and mean anomaly.
+  const argLat = Math.atan2(r.x * mHat.x + r.y * mHat.y + r.z * mHat.z, r.x * nHat.x + r.y * nHat.y);
+  const nu = argLat - peri;
+  const E = 2 * Math.atan(Math.sqrt((1 - e) / (1 + e)) * Math.tan(nu / 2));
+  const M = E - e * Math.sin(E);
+  const n = GAUSS_K / Math.pow(a, 1.5);
+  return { e, q: a * (1 - e), i: i / RAD, node: node / RAD, peri: peri / RAD, tpJd: jdTt - M / n };
+}

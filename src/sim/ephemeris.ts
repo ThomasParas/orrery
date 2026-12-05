@@ -2,6 +2,8 @@ import {
   Body, Constellation, EquatorFromVector, HelioVector, JupiterMoons, MakeTime, RotateVector,
   RotationAxis, Rotation_ECL_EQJ, Rotation_EQJ_ECL, Vector, type AstroTime,
 } from 'astronomy-engine';
+import plutoNodes from '../../data/pluto-nodes.json';
+import { elementsFromState, keplerPosition } from './kepler';
 import { vec, type Vec3 } from './vec';
 
 export type HelioBody = 'Sun' | 'Mercury' | 'Venus' | 'Earth' | 'Mars' | 'Jupiter' | 'Saturn' | 'Uranus' | 'Neptune' | 'Pluto' | 'Moon';
@@ -19,8 +21,27 @@ function toEcliptic(v: { x: number; y: number; z: number }, time: AstroTime): Ve
   return vec(r.x, r.y, r.z);
 }
 
+/** Astronomy Engine's own Pluto table starts here (TT days since J2000, about AD 1). */
+const PLUTO_TABLE_START_TT = -730000;
+const PLUTO_NODES = plutoNodes.nodes as number[][];
+const PLUTO_ELEMENTS = PLUTO_NODES.map(([tt, x, y, z, vx, vy, vz]) =>
+  elementsFromState(vec(x, y, z), vec(vx, vy, vz), tt + 2451545));
+
+/**
+ * Before AD 1 Astronomy Engine integrates Pluto step by step from year 0 on every call
+ * (up to ~110 ms at 3000 BC). Instead, take the nearest precomputed state (every
+ * 10,000 days, data/pluto-nodes.json) and carry it forward as a two-body orbit.
+ */
+function earlyPluto(tt: number): Vec3 {
+  const first = PLUTO_NODES[0][0];
+  const step = plutoNodes.stepDays;
+  const index = Math.max(0, Math.min(PLUTO_NODES.length - 1, Math.round((tt - first) / step)));
+  return keplerPosition(PLUTO_ELEMENTS[index], tt + 2451545);
+}
+
 /** Heliocentric position, ecliptic J2000, AU. */
 export function helio(body: HelioBody, time: AstroTime): Vec3 {
+  if (body === 'Pluto' && time.tt < PLUTO_TABLE_START_TT) return earlyPluto(time.tt);
   return toEcliptic(HelioVector(Body[body], time), time);
 }
 

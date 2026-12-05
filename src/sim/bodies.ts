@@ -90,7 +90,7 @@ export const BODIES: readonly BodyInfo[] = [
     description: 'The comet whose return Halley foretold for 1758, proving that comets too obey the law of gravitation.' },
   { id: 'encke', name: "Encke's Comet", kind: 'comet', parent: 'sun', source: { kind: 'kepler', key: 'encke' }, radiusKm: 2.4, orbitalPeriodDays: 1204, rotationHours: null, discovered: { by: 'Pierre Méchain', year: 1786 }, tint: '#b2bec2', windowYears: 60, copyStatus: DRAFT,
     description: 'A faint comet of the shortest known period, returning every three years and four months, whose orbit Encke computed.' },
-  { id: 'haleBopp', name: 'Comet Hale–Bopp', kind: 'comet', parent: 'sun', source: { kind: 'kepler', key: 'haleBopp' }, radiusKm: 30, orbitalPeriodDays: 920000, rotationHours: null, discovered: { by: 'Alan Hale and Thomas Bopp', year: 1995 }, tint: '#c2cbd0', windowYears: 300, copyStatus: DRAFT,
+  { id: 'haleBopp', name: 'Comet Hale–Bopp', kind: 'comet', parent: 'sun', source: { kind: 'kepler', key: 'haleBopp' }, radiusKm: 30, orbitalPeriodDays: 920000, rotationHours: null, discovered: { by: 'Alan Hale and Thomas Bopp', year: 1995 }, tint: '#c2cbd0', windowYears: 30, copyStatus: DRAFT,
     description: 'A great comet of modern times, plain to the naked eye for eighteen months, on a path some two and a half thousand years long.' },
   { id: 'swiftTuttle', name: 'Comet Swift–Tuttle', kind: 'comet', parent: 'sun', source: { kind: 'kepler', key: 'swiftTuttle' }, radiusKm: 13, orbitalPeriodDays: 48600, rotationHours: null, discovered: { by: 'Lewis Swift and Horace Tuttle', year: 1862 }, tint: '#b6c1c6', windowYears: 200, copyStatus: DRAFT,
     description: 'The parent of the Perseid meteors, whose dust the Earth meets each August.' },

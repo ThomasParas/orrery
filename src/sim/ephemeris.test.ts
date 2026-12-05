@@ -86,3 +86,18 @@ describe('constellationOf()', () => {
     expect(constellationOf(vec(-earth.x, -earth.y, -earth.z)).name).toBe('Sagittarius');
   });
 });
+
+describe('Pluto before AD 1', () => {
+  it('is fast: no step-by-step integration from year 0 on every call', () => {
+    const start = performance.now();
+    for (let i = 0; i < 20; i++) helio('Pluto', makeTime(-1826210 + i * 3.7));
+    expect((performance.now() - start) / 20).toBeLessThan(1);
+  });
+
+  it('joins Astronomy Engine smoothly at the start of its own table', () => {
+    const tt = -730000;
+    const before = helio('Pluto', makeTime(utFromTt(tt - 0.01)));
+    const after = helio('Pluto', makeTime(utFromTt(tt + 0.01)));
+    expect(angleDeg(before, after)).toBeLessThan(0.01);
+  });
+});

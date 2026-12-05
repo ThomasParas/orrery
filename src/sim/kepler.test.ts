@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fixtures from '../../data/horizons-fixtures.json';
 import sbdb from '../../data/sbdb.json';
-import { keplerPosition, periodDays, type OrbitalElements } from './kepler';
+import { elementsFromState, keplerPosition, periodDays, type OrbitalElements } from './kepler';
 import { angleDeg, length, vec } from './vec';
 
 const circle: OrbitalElements = { e: 0, q: 1, i: 0, node: 0, peri: 0, tpJd: 2451545 };
@@ -42,5 +42,29 @@ describe('keplerPosition', () => {
     const sample = fixtures.bodies.vesta.find((s) => s.label === 'J2000');
     const p = keplerPosition(vesta, sample!.jdTdb);
     expect(angleDeg(p, vec(sample!.x, sample!.y, sample!.z))).toBeLessThan(1.91);
+  });
+});
+
+describe('elementsFromState', () => {
+  const vesta = sbdb.bodies.vesta as OrbitalElements;
+  const velocityAt = (el: OrbitalElements, jd: number) => {
+    const h = 0.01; // smaller steps amplify the solver's 1e-14 position noise
+    const a = keplerPosition(el, jd - h);
+    const b = keplerPosition(el, jd + h);
+    return vec((b.x - a.x) / (2 * h), (b.y - a.y) / (2 * h), (b.z - a.z) / (2 * h));
+  };
+
+  it('recovers an orbit from a position and velocity, so propagation matches', () => {
+    for (const el of [vesta, sbdb.bodies.halley as OrbitalElements, sbdb.bodies.encke as OrbitalElements]) {
+      const jd = el.tpJd + 123.4;
+      const back = elementsFromState(keplerPosition(el, jd), velocityAt(el, jd), jd);
+      expect(back.e).toBeCloseTo(el.e, 6);
+      expect(back.q).toBeCloseTo(el.q, 6);
+      for (const dt of [-3000, 0, 700, 5000]) {
+        const want = keplerPosition(el, jd + dt);
+        const got = keplerPosition(back, jd + dt);
+        expect(length(vec(got.x - want.x, got.y - want.y, got.z - want.z)) / length(want)).toBeLessThan(1e-5);
+      }
+    }
   });
 });

@@ -104,3 +104,23 @@ describe('Clock', () => {
     expect(clock.ut).toBe(utFromUnixMs(NOW + 1000));
   });
 });
+
+describe('Clock at the range bounds (review)', () => {
+  it('refuses to run further forward once stopped at the end', () => {
+    const clock = new Clock(NOW);
+    clock.jumpTo(MAX_UT);
+    clock.setSpeedIndex(3);
+    expect(clock.speedIndex).toBe(0);
+    expect(clock.stoppedAt).toBe('max');
+    clock.setSpeedIndex(-3);
+    expect(clock.speedIndex).toBe(-3);
+    expect(clock.stoppedAt).toBe(null);
+  });
+  it('does not claim to have hit a bound when merely paused there', () => {
+    const clock = new Clock(NOW);
+    clock.setSpeedIndex(0);
+    clock.jumpTo(MIN_UT);
+    clock.tick(0.1, NOW);
+    expect(clock.stoppedAt).toBe(null);
+  });
+});

@@ -121,3 +121,25 @@ They were chosen so Earth sits at 10, Neptune at about 55, and Pluto at most abo
 - The planet's shadow is a ray–sphere test toward the Sun. On parchment it adds a radial
   cross family; on the night plate it removes the lines and dims the wash to 18 %.
 - No ring shadow on the globe in v1.
+
+## Simulation review fixes (2026-12-05)
+
+- **Pluto before AD 1.** Astronomy Engine's Pluto table starts at TT −730000 (about AD 1);
+  before that it integrates from year 0 on every call (measured 110 ms per frame at
+  3000 BC). `scripts/build-pluto-nodes.mjs` now precomputes Pluto's heliocentric state
+  every 10,000 days from 3000 BC to AD 1 (`data/pluto-nodes.json`, 12 KB, 113 nodes), and
+  `helio('Pluto')` propagates the nearest node as a two-body orbit (`elementsFromState`
+  in `kepler.ts`). Cost at 3000 BC is now under 1 ms; the AD 1 join is under 0.01°, and the
+  3000 BC Horizons fixture still passes its existing bound.
+- **Hale–Bopp window narrowed from ±300 to ±30 years** around its 2022 elements epoch.
+  The wide window put it at up to 222 AU (diagram radius 149, twice the ecliptic ring)
+  for most of the span, and its inbound leg before 1996 ran on the post-Jupiter-encounter
+  orbit, which is wrong. Within ±30 years it may still pass outside the ring; its orbit
+  line fades there (Plan 3).
+- **Calendar:** an era after a negative ISO year ("-43-03-15 BC") is refused instead of
+  flipped twice; month names must be a real prefix of the month ("Junk" no longer reads as
+  June; "Sept" is accepted).
+- **Clock:** at the end of the range a speed further past the bound is refused (stays
+  paused, `stoppedAt` set); a paused clock sitting on a bound does not report hitting it.
+- **Spin for the renderer:** rotate by `spinDeg` about `north` only. `rotationHours` (negative
+  for retrograde rotators) is for the info card's text and must not also be applied.
