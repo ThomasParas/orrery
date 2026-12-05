@@ -3,8 +3,8 @@ import '@fontsource/old-standard-tt/400-italic.css';
 import '@fontsource/cinzel/500.css';
 import './style.css';
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mixPalette, type Palette } from './render/palette';
+import { createRig } from './camera/rig';
 import { createAsteroidBelt } from './render/asteroid-belt';
 import { createEclipticRing } from './render/ecliptic-ring';
 import { createOrbits } from './render/orbits';
@@ -69,59 +69,19 @@ if (dateParam) {
   }
 }
 
-// ---- Camera (interim: OrbitControls until the rig in Task 10) -----------------------
+// ---- Camera ----------------------------------------------------------------------------
 
-const controls = new OrbitControls(camera, canvas);
-controls.enableDamping = true;
-controls.zoomSpeed = 1.2;
-controls.enablePan = false;
-controls.minDistance = 0.9 * 2.2;
-controls.maxDistance = 200;
-camera.position.set(0, 70, 150);
-controls.target.set(0, 0, 0);
-
-/** Interim follow: the target and camera move with the followed body, keeping their offset. */
-let following: string | null = null;
-const followDelta = new THREE.Vector3();
+const rig = createRig(camera, canvas, solar.bodies, reducedMotion);
+rig.onSelect((id) => {
+  const view = id ? solar.bodies.get(id) : undefined;
+  if (view) rig.flyTo(view);
+});
 
 let state = computeSystem(clock.ut);
 solar.update(state, camera);
 const tBuild = performance.now();
 orbits.update(state);
 if (import.meta.env.DEV) console.info(`orbit paths built in ${(performance.now() - tBuild).toFixed(1)} ms`);
-
-const focusParam = params.get('focus');
-const focused = focusParam ? solar.bodies.get(focusParam) : undefined;
-if (focused) {
-  following = focused.info.id;
-  controls.minDistance = focused.radius * 2.2;
-  const p = focused.object.position;
-  controls.target.copy(p);
-  camera.position.copy(p).add(new THREE.Vector3(0, 0.35, 1).normalize().multiplyScalar(focused.radius * 6));
-} else if (focusParam) {
-  console.warn(`Ignoring ?focus=${focusParam}: no such body`);
-}
-controls.update();
-
-/** Wider field of view up close makes near views feel monumental (spec §7). */
-function updateFov(distance: number): void {
-  const t = THREE.MathUtils.smoothstep(Math.log(distance), Math.log(controls.minDistance), Math.log(40));
-  const fov = THREE.MathUtils.lerp(55, 35, t);
-  if (Math.abs(camera.fov - fov) > 0.01) {
-    camera.fov = fov;
-    camera.updateProjectionMatrix();
-  }
-}
-
-/** Near plane follows the zoom so close views never clip; only re-project on a real change. */
-function updateClipPlanes(distance: number): void {
-  const near = THREE.MathUtils.clamp(distance * 0.01, 0.002, 1);
-  if (Math.abs(near - camera.near) > camera.near * 0.1) {
-    camera.near = near;
-    camera.far = 4000;
-    camera.updateProjectionMatrix();
-  }
-}
 
 function resize(): void {
   const width = window.innerWidth;
@@ -133,9 +93,16 @@ function resize(): void {
   orbits.setResolution(width, height);
   ring.setResolution(width, height);
   sky.setResolution(width, height);
+  rig.resize(width, height);
 }
 window.addEventListener('resize', resize);
 resize();
+if (import.meta.env.DEV) console.info(`home distance ${rig.homeDistance}, max distance ${rig.maxDistance} (aspect ${camera.aspect.toFixed(3)})`);
+
+const focusParam = params.get('focus');
+const focused = focusParam ? solar.bodies.get(focusParam) : undefined;
+if (focused) rig.flyTo(focused, { cut: true });
+else if (focusParam) console.warn(`Ignoring ?focus=${focusParam}: no such body`);
 
 // ---- Theme ---------------------------------------------------------------------------
 
@@ -186,7 +153,7 @@ if (params.has('tune')) {
 }
 
 if (import.meta.env.DEV) {
-  (window as unknown as { __orrery: unknown }).__orrery = { clock, solar, orbits, ring, sky, belt, camera, controls, computeSystem };
+  (window as unknown as { __orrery: unknown }).__orrery = { clock, solar, orbits, ring, sky, belt, rig, camera, controls: rig.controls, computeSystem };
 }
 
 // ---- Frame loop ----------------------------------------------------------------------
@@ -217,18 +184,7 @@ renderer.setAnimationLoop((now) => {
     if (++simFrames === 120) console.info(`computeSystem + update: ${(simMs / 120).toFixed(2)} ms per frame (120-frame mean)`);
   }
 
-  if (following) {
-    const view = solar.bodies.get(following);
-    if (view && view.visible) {
-      followDelta.subVectors(view.object.position, controls.target);
-      controls.target.add(followDelta);
-      camera.position.add(followDelta);
-    }
-  }
-  controls.update();
-  const distance = camera.position.distanceTo(controls.target);
-  updateFov(distance);
-  updateClipPlanes(distance);
+  rig.update(dtSeconds);
   sky.update(camera);
   solar.sun.face(camera);
   renderer.render(scene, camera);

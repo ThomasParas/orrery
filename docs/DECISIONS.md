@@ -230,3 +230,35 @@ They were chosen so Earth sits at 10, Neptune at about 55, and Pluto at most abo
   `uInk`, alpha 0.55 with a soft round edge.
 - Inclination is a half-normal (σ 6°) redrawn past 15°. `generateRocks` is exported and
   tested (deterministic, in range, gaps thinned).
+
+## Camera rig and picking (Plan 3, Task 10)
+
+- **Home and zoom-out distances are measured per aspect, not fixed.** `ringFitDistance`
+  binary-searches the distance at which the ring's outer extent (R + 3.2 + 1.2 = 80.4,
+  the glyphs included) fits within 95 % of the half-frame at 35° FOV. At 1280×800 the
+  home distance from `(0, 70, 150)` is **187** (181 touches the edges), and
+  `maxDistance` (the same fit from straight overhead) is **269**. The plan's ×160 crops
+  the ring, and the Task 7 estimate of ~230 was for a tighter frame. Both are
+  recomputed on resize; an untouched home view re-frames itself. A 375×812 portrait
+  screen needs ~586 (inside the sky radius and `far`).
+- **The follow tracks the body exactly and damps only the remaining gap.** Pure
+  `lerp`-toward-the-body damping (k = 1 − exp(−dt/0.12)) lags by speed × 0.12 s, which
+  is ~19 diagram units for Mercury at 1 yr/s — off screen at a follow distance of 0.5.
+  The rig moves target and camera by the body's own per-frame displacement, then closes
+  any gap with that damping. Measured gap while following Mercury at 10 yr/s and Jupiter
+  at 1 yr/s: 0 (3e-15).
+- **Glide shape.** The target lerps; the view direction slerps; the distance
+  interpolates in log space (so 187 → 0.18 feels even). Zooming in, the target leads
+  (done by 75 % of the glide); zooming out, the distance leads (target starts at 25 %).
+  Ease-in-out cubic, 1.1 s; 0 s under reduced motion or `{ cut: true }` (used by
+  `?focus=`). Turn-to-face is a 0.9 s slerp of the offset about the target.
+- During glides and turns `controls.enabled` and `enableDamping` are off (that discards
+  drag momentum that would fight the animation).
+- **Moons are pickable only once they stand 12 px clear of their planet's centre.** In
+  the wide view Jupiter's moons sit within ~5 px of it, and nearest-wins sent every click
+  on Jupiter to Europa. `pickNearest` itself is unchanged (pure, tested); the filter is
+  in the rig's projection step.
+- `minDistance` is the followed body's radius × 2.2 (the Sun's 0.9 × 2.2 in the
+  overview). Phobos reaches 0.066 with `near` 0.002 and no clipping.
+- A followed comet that leaves its window releases the follow in place.
+- Arrow keys: ←/→ change azimuth, ↑ raises the camera, ↓ lowers it, 5° per press.
