@@ -449,3 +449,18 @@ They were chosen so Earth sits at 10, Neptune at about 55, and Pluto at most abo
   card and fly home (`selector.home()`), so Escape from a focused checkbox behaves as
   everywhere else; popovers (20) and the catalogue (10) still take Escape first.
   (d) Fullscreen still unverified in a real desktop browser (see the Task 4 note).
+
+## End-to-end check (Plan 4, Task 7)
+
+- **Build:** `npm run build` succeeds; `npx vite preview --port 5181` serves `dist/` at
+  `/orrery/` and the page works there (no console errors, no DEV handle).
+- **Size:** `du -sh dist` = 2.8 MB (textures 1.2 MB, assets 1.2 MB of which most is the
+  font subsets the browser never fetches, data 348 KB). The JS is one 754 KB chunk
+  (213 KB gzip); Vite warns about chunks over 500 KB. Left as is for v1.
+- **First load** (preview, headless Chrome, resource timing after 6 s): 19 requests,
+  **1.34 MB transferred** (JS 207 KB, CSS 4 KB, fonts 64 KB, star and constellation JSON
+  110 KB, textures 945 KB). Well inside the spec's ~3 MB budget.
+- **Performance** (built site, headless Chrome on the M1 Max GPU via Metal, 1280×800,
+  DPR 1, every layer on, 10 yr/s, rAF deltas over 5 s): wide view mean 16.62 ms, p95
+  16.8, max 16.8 (301 frames); following Saturn mean 16.63 ms, p95 16.8. Vsync-bound.
+  `labels.update` 0.007 ms per call.
